@@ -52,7 +52,7 @@
     <div class="hero wrap">
       <img src="assets/railway.svg" alt="" width="640" height="160">
       <div><h1 lang="en"><span>HLO</span> Parity Station</h1>
-        <p id="intro">通信の誤りを見つけ、直せる条件を探る</p>
+        <p id="intro"><span>発車標で通信の誤りを</span><span>見つけ、直せる条件を探る</span></p>
       </div>
     </div>
   </header>
@@ -61,80 +61,120 @@
     <nav class="modes" id="modes"></nav>
     <div class="compact">
       <label id="choose" for="lesson"></label><select id="lesson"></select>
-      <a id="quizSmall"></a>
     </div>
-    <div class="layout" id="exercise">
-      <div class="task">
-        <div class="stepbar">
-          <span id="step" class="kicker"></span>
-          <a id="stations" href="relay.html?lang=ja"></a>
-          <a id="toResults" href="#results"></a>
+    <div id="activity">
+      <div class="layout" id="exercise">
+        <div class="task">
+          <div class="stepbar">
+            <span id="step" class="kicker"></span>
+            <a id="toResults" href="#results"></a>
+          </div>
+          <h2 id="title"></h2>
+          <p id="prompt" aria-live="polite"></p>
         </div>
-        <h2 id="title"></h2>
-        <p id="prompt" aria-live="polite"></p>
+        <section class="instrument" aria-labelledby="boardTitle">
+          <div class="case">
+            <canvas id="surface" width="952" height="944" aria-hidden="true"></canvas>
+            <i class="bolt nw"></i><i class="bolt ne"></i><i class="bolt sw"></i><i class="bolt se"></i>
+            <h2 class="station" id="boardTitle"><span id="caption"></span></h2>
+            <div class="board" id="board">
+              <div class="clabels" aria-hidden="true"><b>A</b><b>B</b><b>C</b></div>
+              <div class="rlabels" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div>
+              <div id="dots" class="dots" role="group" aria-labelledby="boardTitle"></div>
+              <div id="rows" class="rows" aria-hidden="true"></div>
+              <div id="cols" class="cols" aria-hidden="true"></div>
+            </div>
+            <div class="grille" aria-hidden="true"><span>HLO–138</span></div>
+          </div>
+          <div class="toolbar">
+            <button id="view3d" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg><span>立体で見る</span></button>
+            <button id="undo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6m-6-6h11q7 0 7 8"/></svg><span></span></button>
+            <button id="reset" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg><span></span></button>
+          </div>
+        </section>
+        <section id="results" class="ticket" aria-labelledby="title" tabindex="-1">
+          <div class="note" id="quick" role="status" aria-atomic="true"></div>
+          <div id="checks">
+            <div class="pair">
+              <div><strong id="sentlabel"></strong><div id="sent" class="mini"></div></div>
+              <svg aria-hidden="true" viewBox="0 0 40 20"><path d="M1 10h37m-8-8 8 8-8 8"/></svg>
+              <div><strong id="shownlabel"></strong><div id="shown" class="mini"></div></div>
+            </div>
+            <div class="test"><span id="parityLabel"></span><b id="parity"></b></div>
+            <div class="test"><span id="sameLabel"></span><b id="same"></b></div>
+            <p id="assumption"></p>
+          </div>
+          <div id="inspector" hidden>
+            <label id="pick"><span id="lineLabel"></span><select id="line"></select></label>
+            <div class="bits" id="bits"></div>
+            <p id="arithmetic"></p>
+            <p id="counts"></p>
+            <div id="xorDetail" hidden>
+              <p id="xorIntro"></p>
+              <dl id="pairs"></dl>
+              <p id="xorChange"></p>
+            </div>
+          </div>
+          <div id="sketch" hidden>
+            <label><span id="template"></span><select id="digit"></select></label>
+            <p id="tip"></p>
+          </div>
+          <p id="explain"></p>
+          <p id="extraHint"></p>
+          <div id="explore" hidden>
+            <a id="further"></a>
+            <button id="drawJump" class="jump" type="button" hidden></button>
+            <button id="textJump" type="button" hidden></button>
+          </div>
+          <div class="actions" id="specs">
+            <button id="spec-title" type="button" aria-expanded="false" aria-controls="rules" hidden></button>
+            <button id="hint" type="button"></button>
+            <button class="primary" id="action" type="button"></button>
+            <dl id="rules" hidden></dl>
+          </div>
+        </section>
       </div>
-      <section class="instrument" aria-labelledby="boardTitle">
-        <div class="case">
-          <canvas id="surface" width="952" height="944" aria-hidden="true"></canvas>
-          <i class="bolt nw"></i><i class="bolt ne"></i><i class="bolt sw"></i><i class="bolt se"></i>
-          <h2 class="station" id="boardTitle"><span id="caption"></span></h2>
-          <div class="board" id="board">
-            <div class="clabels" aria-hidden="true"><b>A</b><b>B</b><b>C</b></div>
-            <div class="rlabels" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div>
-            <div id="dots" class="dots" role="group" aria-labelledby="boardTitle"></div>
-            <div id="rows" class="rows" aria-hidden="true"></div>
-            <div id="cols" class="cols" aria-hidden="true"></div>
+      <section class="theory" id="theory" hidden><div id="theory-copy"></div></section>
+      <dialog class="viewer" id="viewer" aria-labelledby="modelTitle">
+        <div class="viewer-head">
+          <h2 id="modelTitle"></h2>
+          <button id="close3d" type="button" autofocus></button>
+        </div>
+        <div class="viewer-body">
+          <div class="model">
+            <div class="studio">
+              <canvas id="scene" tabindex="0" aria-describedby="rotateHelp"></canvas>
+              <span id="degrees" class="angles" aria-hidden="true"></span>
+            </div>
+            <div class="angles-nav">
+              <button type="button" data-view="front"></button>
+              <button type="button" data-view="angle"></button>
+              <button type="button" data-view="side"></button>
+              <button type="button" data-view="back"></button>
+            </div>
+            <p id="rotateHelp" class="rotate-help"></p>
           </div>
-          <div class="grille" aria-hidden="true"><span>HLO–138</span></div>
-        </div>
-        <div class="toolbar">
-          <button id="view3d" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg><span>立体で見る</span></button>
-          <button id="undo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6m-6-6h11q7 0 7 8"/></svg><span></span></button>
-          <button id="reset" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg><span></span></button>
-        </div>
-      </section>
-      <section id="results" class="ticket" aria-labelledby="title" tabindex="-1">
-        <div class="note" id="quick" role="status" aria-atomic="true"></div>
-        <div id="checks">
-          <div class="pair">
-            <div><strong id="sentlabel"></strong><div id="sent" class="mini"></div></div>
-            <svg aria-hidden="true" viewBox="0 0 40 20"><path d="M1 10h37m-8-8 8 8-8 8"/></svg>
-            <div><strong id="shownlabel"></strong><div id="shown" class="mini"></div></div>
-          </div>
-          <div class="test"><span id="parityLabel"></span><b id="parity"></b></div>
-          <div class="test"><span id="sameLabel"></span><b id="same"></b></div>
-          <p id="assumption"></p>
-        </div>
-        <div id="inspector" hidden>
-          <label id="pick"><span id="lineLabel"></span><select id="line"></select></label>
-          <div class="bits" id="bits"></div>
-          <p id="arithmetic"></p>
-          <p id="counts"></p>
-          <div id="xorDetail" hidden>
-            <p id="xorIntro"></p>
-            <dl id="pairs"></dl>
-            <p id="xorChange"></p>
+          <div class="bench">
+            <div class="pick-dot">
+              <label for="position" id="posLabel"></label>
+              <select id="position"></select>
+              <button type="button" id="part"></button>
+            </div>
+            <div class="sides">
+              <div><span id="frontLabel"></span><b id="frontBit"></b></div>
+              <div><span id="backLabel"></span><b id="backBit"></b></div>
+            </div>
+            <div class="model-action">
+              <button id="flip3d" class="primary" type="button"></button>
+              <button id="undo3d" type="button"></button>
+            </div>
+            <p id="feedback3d" class="note" role="status" aria-atomic="true"></p>
+            <p id="viewHelp"></p>
+            <p id="modelNote" class="model-note"></p>
           </div>
         </div>
-        <div id="sketch" hidden>
-          <label><span id="template"></span><select id="digit"></select></label>
-          <p id="tip"></p>
-        </div>
-        <p id="explain"></p>
-        <p id="extraHint"></p>
-        <div id="explore" hidden>
-          <a id="further"></a>
-          <button id="textJump" type="button" hidden></button>
-        </div>
-        <div class="actions" id="specs">
-          <button id="spec-title" type="button" aria-expanded="false" aria-controls="rules" hidden></button>
-          <button id="hint" type="button"></button>
-          <button class="primary" id="action" type="button"></button>
-          <dl id="rules" hidden></dl>
-        </div>
-      </section>
+      </dialog>
     </div>
-    <section class="theory" id="theory" hidden><div id="theory-copy"></div></section>
   </main>
   <footer class="wrap">
     <div class="related">
@@ -142,49 +182,13 @@
       <a href="https://github.com/ipusiron" target="_blank" rel="noopener noreferrer" lang="en">GitHub · IPUSIRON ↗</a>
     </div>
   </footer>
-  <dialog class="viewer" id="viewer" aria-labelledby="modelTitle">
-    <div class="viewer-head">
-      <h2 id="modelTitle"></h2>
-      <button id="close3d" type="button" autofocus></button>
-    </div>
-    <div class="viewer-body">
-      <div class="model">
-        <div class="studio">
-          <canvas id="scene" tabindex="0" aria-describedby="rotateHelp"></canvas>
-          <span id="degrees" class="angles" aria-hidden="true"></span>
-        </div>
-        <div class="angles-nav">
-          <button type="button" data-view="front"></button>
-          <button type="button" data-view="angle"></button>
-          <button type="button" data-view="side"></button>
-          <button type="button" data-view="back"></button>
-        </div>
-        <p id="rotateHelp" class="rotate-help"></p>
-      </div>
-      <div class="bench">
-        <div class="pick-dot">
-          <label for="position" id="posLabel"></label>
-          <select id="position"></select>
-          <button type="button" id="part"></button>
-        </div>
-        <div class="sides">
-          <div><span id="frontLabel"></span><b id="frontBit"></b></div>
-          <div><span id="backLabel"></span><b id="backBit"></b></div>
-        </div>
-        <div class="model-action">
-          <button id="flip3d" class="primary" type="button"></button>
-          <button id="undo3d" type="button"></button>
-        </div>
-        <p id="feedback3d" class="note" role="status" aria-atomic="true"></p>
-        <p id="viewHelp"></p>
-        <p id="modelNote" class="model-note"></p>
-      </div>
-    </div>
-  </dialog>
   <template id="view-relay">
-<main>
-<header><a id="back" class="brand" href="index.html">← <i>HLO</i> Parity Station</a><span id="sub"></span><button id="language" lang="en">EN</button></header>
-<div class="lead"><h1 id="heading"></h1><p id="summary"></p></div>
+  <div id="relay">
+    <div class="lead">
+      <h2 id="heading"></h2>
+      <button type="button" id="back" class="jump"></button>
+    </div>
+    <p id="summary"></p>
 <div class="stage">
   <div class="scenery" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="none">
   <defs>
@@ -333,11 +337,12 @@
   <div id="way" aria-hidden="true"></div>
   <div class="sign" id="receiveStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="grid"></div><div class="foot"><b>HLO–138</b></div></div>
 </div>
-<section id="lesson" aria-labelledby="question">
+<section id="transfer" aria-labelledby="question">
  <div class="message" aria-live="polite" aria-atomic="true"><div id="part"></div><h2 id="question"></h2><p id="guide"></p><p id="error"></p></div>
  <div class="pad">
    <div id="formula" hidden><div id="line"></div><div id="bits"></div></div>
    <div id="choices" hidden><button id="zero"><i class="off"></i><span></span></button><button id="one"><i class="on"></i><span></span></button></div>
+   <a class="primary onward" id="toQuiz" href="quiz.html" hidden></a>
    <button id="action"></button>
    <a id="moreMissing" hidden href="recovery.html"></a>
  </div>
@@ -346,18 +351,15 @@
  <summary id="detailsTitle"></summary>
  <div class="explanation"><div><h3 id="numbers"></h3><p id="record"></p><p id="calc"></p><p id="xorTip"></p></div><div><h3 id="condition"></h3><p id="difference"></p></div></div>
 </details>
-
-</main>
+  </div>
   </template>
   <template id="view-recovery">
-  <header><div class="bar wrap">
-    <a class="brand" id="back" href="index.html">← HLO Parity Station</a>
-    <button id="lang" lang="en">EN</button>
-  </div></header>
-  <main class="wrap">
-
-    <h1 id="heading">水平・垂直パリティで復元できる？</h1>
-    <p id="intro"></p>
+    <div id="recovery">
+    <div class="lead">
+      <h2 id="heading"></h2>
+      <a id="toQuiz" href="quiz.html"></a>
+    </div>
+    <p id="missingIntro"></p>
     <div class="navigation">
       <label for="example"><span id="which"></span><select id="example"></select></label>
       <a id="oneBit" href="relay.html"></a>
@@ -393,18 +395,20 @@
       <p id="how"></p>
       <p id="limit"></p>
     </details>
-  </main>
+    </div>
   </template>
   <template id="view-quiz">
-  <header><div class="bar wrap">
-    <a class="brand" id="back" href="index.html">← HLO Parity Station</a>
-    <button id="language" lang="en">EN</button>
-  </div></header>
-  <main class="wrap">
-
-    <div id="titlebar"><h1 id="heading"></h1><span id="counter"></span></div>
-    <div id="track" aria-hidden="true"></div>
-    <section id="quiz" aria-labelledby="heading">
+    <section class="layout" id="quiz" aria-labelledby="question">
+      <div class="task">
+        <div class="stepbar" id="titlebar">
+          <span class="kicker" id="counter"></span>
+          <button type="button" id="back" class="jump"></button>
+        </div>
+        <div id="track" aria-hidden="true"></div>
+        <h2 id="question" tabindex="-1" aria-describedby="guide"></h2>
+        <p id="guide"></p>
+      </div>
+      <div class="instrument">
       <div class="case" id="sendStation" role="img">
         <canvas id="surface" width="952" height="944" aria-hidden="true"></canvas>
         <i class="bolt nw"></i><i class="bolt ne"></i><i class="bolt sw"></i><i class="bolt se"></i>
@@ -416,10 +420,8 @@
         </div>
         <div class="grille"><span>HLO–138</span></div>
       </div>
-      <article id="card" class="ticket">
-        <div id="meta"></div>
-        <h2 id="question" tabindex="-1" aria-describedby="guide"></h2>
-        <p id="guide"></p>
+      </div>
+      <article id="card" class="ticket" aria-labelledby="question">
         <details id="patterns" hidden>
           <summary id="patternTitle"></summary>
           <div id="originals" class="pair"></div>
@@ -434,7 +436,6 @@
       </article>
     </section>
     <p id="note"></p>
-  </main>
   </template>
 </body>
 </html>
