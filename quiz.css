@@ -12,10 +12,6 @@
 .dot.changed{outline:2px solid #ff9b61;outline-offset:-3px;border-radius:5px}
 .dot.changed .rotor{inset:13%}
 #guide,#reason{color:var(--text)}
-.checkdata{display:grid;gap:.15rem;background:var(--bg);border-radius:.4rem;margin-top:.48rem;padding:.36rem .64rem;font-size:.92rem}
-.checkdata span{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
-.checkdata b{font:bold 1rem/1.35 Consolas,monospace;letter-spacing:.17em;color:var(--teal)}
-.checkdata span:last-child{color:var(--mute)}
 #answers{display:grid;gap:.52rem}
 #answers:empty{display:none}
 #patterns summary{min-height:44px;padding:.55rem 0;color:var(--teal);cursor:pointer;font-weight:700}

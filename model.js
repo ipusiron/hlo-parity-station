@@ -315,6 +315,7 @@ function createSignModel(canvas) {
       box(0,side*169,face*29,285,2,1.2,trim);
       stud(side*132,158,face*29,face);
       stud(side*132,-158,face*29,face);
+      if (side === 1 && face === 1) continue; // Front right rail carries the parity rotors.
       for (let k=-4;k<=4;k++) {
         box(side*123,k*6,face*29,17,3.1,1.5,deep);
         box(side*123,k*6-1.6,face*29.7,17,.9,1,trim);
@@ -349,7 +350,7 @@ function createSignModel(canvas) {
     box(side*106,-177,0,44,7,44,deep);
     box(side*106,175,0,34,3,26,trim);
     cylinder(1,side*106,179,0,6,6,iron,14);
-    for (let k=0;k<6;k++) box(side*(62+k*5),-154,29,2.4,12,2,deep);
+    if (side === 1) for (let k=0;k<6;k++) box(81+k*5,-154,29,2.4,12,2,deep);
   }
   for (const sign of [-1,1]) {
     box(0,sign*116,0,142,4,17,shade);
@@ -364,7 +365,7 @@ function createSignModel(canvas) {
   }
   for (const sign of [-1,1]) box(sign*23,0,0,3.5,231,16,deep);
   // A brass strip and engraved legends on each face.
-  const logo = lettering('HLO – 138',89,20,'#10272c','#fee09a',12,true,enFont);
+  const logo = lettering('HLO–138',62,20,'#10272c','#fee09a',12,true,enFont);
   const plaquette = lettering('FLIP DOT   •   3 × 5',111,18,'#0c242c','#efd58e',10,true);
   const headerJa = nameplate(stationCaptions.ja,jaFont);
   const headerEn = nameplate(stationCaptions.en,enFont);
@@ -372,9 +373,9 @@ function createSignModel(canvas) {
   const backEn = nameplate('REVERSE',enFont);
   for (const sign of [-1,1]) {
     box(0,151,sign*30,173,29,2.4,brass);
-    box(0,-153,sign*30,sign>0?92:114,22,2,brass);
+    box(sign>0?-94:0,-153,sign*30,sign>0?65:114,22,2,brass);
   }
-  register(0,-153,31.5,89,20,logo,shade);
+  register(-94,-153,31.5,62,20,logo,shade);
   register(0,-153,-31.5,111,18,shade,plaquette);
   const language = [true,false].map(ja => {
     const g = group();
@@ -411,6 +412,32 @@ function createSignModel(canvas) {
   }
   for(let j=0;j<5;j++) lamp(95,yOf(j*3),false);
   for(let i=0;i<3;i++) lamp(xOf(i),-128,true);
+
+  // The small rotors are driven by the sender, with no interactive pick ID.
+  // The reverse numeral is mounted upside down before the half turn.
+  const ivory = paint(0xf6eed7,6), green = paint(0x134b3e,10);
+  const numerals = [0,1].map(bit => texture(80,80,c => {
+    c.fillStyle = bit ? '#132c33' : '#fff6d5';
+    c.font = '900 68px Arial, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(bit),40,43);
+  }));
+  const checks = Array.from({length:8},(_,i) => {
+    const x = i < 5 ? 119 : xOf(i-5), y = i < 5 ? yOf(i*3) : -152;
+    group();
+    cylinder(2,x,y,29,13,2,brass);
+    cylinder(2,x,y,30,12,1.4,hole);
+    cylinder(0,x,y,31,1,25,brass,10);
+    const rotor = group(y,31);
+    cylinder(2,x,0,0,10.8,1.4,brass);
+    for (const sign of [1,-1]) {
+      const z = sign*1.1, h = sign*10;
+      cylinder(2,x,0,sign*.8,10.3,.4,sign>0?green:ivory);
+      quad([x-10,h,z],[x+10,h,z],[x+10,-h,z],[x-10,-h,z],numerals[sign>0?0:1]);
+    }
+    return rotor;
+  });
 
   function dot(x,y,id,count) {
     // The two faces are separate flanges, joined by a slim brass-coloured rim.
@@ -485,6 +512,7 @@ function createSignModel(canvas) {
       language[1].shown=!ja;
       indicators.forEach((lamp,i)=>{lamp.shown=alerts[i];});
       rotors.forEach((p,i)=>{p.angle=angles[i];});
+      checks.forEach((p,i)=>{p.angle=angles[rotors.length+i];});
       corners.points.forEach((p,i)=>{
         p[0]=fixedCorners[i][0]+xOf(selected);
         p[1]=fixedCorners[i][1]+yOf(selected);

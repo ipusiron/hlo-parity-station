@@ -36,7 +36,7 @@ const stationView = (() => {
   function initial(i) {
     const sent = P.digit(2);
     const changed = [[7], [7], [], corners.slice(0, 3), []][i] || [];
-    return {sent, shown:P.flip(sent, changed), history:[], guide:false, edit:i === 4, axis:'r2', preset:'2'};
+    return {sent, shown:P.flip(sent, changed), history:[], guide:false, edit:i === 4, axis:'r2', lines:{r:'r2',c:'c1'}, preset:'2'};
   }
   const states = labels().map((_, i) => initial(i));
   let mode = 0, state = states[mode], audio, sound = saved('click') === 'on';
@@ -101,9 +101,8 @@ const stationView = (() => {
     });
     return btn;
   });
-  const lamps = (id, count) => Array.from({length:count}, () => append($(id),'i','mark'));
-  const rows = lamps('rows',5), cols = lamps('cols',3);
-
+  // While drawing, preview the parity that will be sent. After sending, it is fixed.
+  const sentChecks = () => Erasures.checks(state.edit ? state.shown : state.sent);
   const japaneseIntro = Array.from($('intro').children);
   const ticket = $('specs').parentElement;
   $('spec-title').addEventListener('click', () => {
@@ -126,8 +125,8 @@ const stationView = (() => {
       t('この架空の発車標は、5行×3列の板で15ビットの絵を表します。黄色は1、紺色は0です。A2は左端の列の上から2枚目です。',
         'This fictional sign has 15 dots in five rows and three columns. Each dot represents one bit. Yellow is 1 and navy is 0. A2 is the leftmost dot in the second row.'));
     rule(t('検査用の8ビット', 'Eight parity bits'),
-      t('送信時に、行ごと、列ごとに黄色い板を数えます。偶数枚なら0、奇数枚なら1を記録します。この記録を固定し、表示板だけを裏返します。',
-        'For each row and column, the sender records 0 for an even number of yellow dots or 1 for an odd number. Only the display dots can flip. The eight recorded bits stay intact.'));
+      t('右の5枚は行ごとの水平パリティ、下の3枚は列ごとの垂直パリティです。大きな板の黄色が偶数枚なら0、奇数枚なら1を記録します。検査用の8ビットは正しく届くと仮定し、送信後は固定します。',
+        'The five bits on the right store horizontal parity. The three below store vertical parity. Count only the large yellow dots. Record 0 for even and 1 for odd. We assume all eight bits arrive intact and stay fixed.'));
     rule(t('縦・横の検査', 'Parity check'),
       t('黄色の枚数が偶数から奇数、または奇数から偶数に変わると、その行の右や列の下に矢印が出ます。8ビットがすべて送信時と同じなら「合格」です。',
         'An arrow on the right marks a row whose parity changed. An arrow below the sign marks a column whose parity changed. The check passes if all eight parity bits match.'));
@@ -199,10 +198,8 @@ const stationView = (() => {
     put('parityLabel',t('縦・横の検査','Parity check'));
     put('sameLabel',t('送った絵と比較','Original image '));
     append($('sameLabel'),'span','',t('（答え合わせ用）','(for feedback)'));
-    put('lineLabel',t('調べる行・列','Inspect'));
-    $('line').replaceChildren();
-    rows.forEach((_,i) => $('line').add(new Option(t((i + 1) + '行目', 'Row ' + (i + 1)), 'r' + i)));
-    cols.forEach((_,i) => $('line').add(new Option(t(col(i) + '列', 'Column ' + col(i)), 'c' + i)));
+    put('horizontal',t('水平パリティ','Horizontal parity'));
+    put('vertical',t('垂直パリティ','Vertical parity'));
     put('template',t('下絵','Template'));
     $('digit').replaceChildren();
     $('digit').add(new Option(t('空白','Blank'),'blank'));
@@ -210,7 +207,7 @@ const stationView = (() => {
     const custom = new Option(t('手描き','Custom'),'custom');
     custom.disabled = true;
     $('digit').add(custom);
-    put('tip',t('丸い板を押して絵を描きます。「この絵を送る」を押すと、今の絵を基準に検査できます。','Tap dots to draw. Send your sign to make it the reference for the next test.'));
+    put('tip',t('大きな板で絵を描くと、右と下の小さな板も変わります。「この絵を送る」で小さな板の値を固定します。','Draw with the large dots. The small dots update until you send the sign, then stay fixed.'));
     describeSign();
     audioLabel();
     theory();
@@ -228,7 +225,7 @@ const stationView = (() => {
     }
     board.forEach(bit => append(el,'i',bit ? 'on' : ''));
     const num = digits.find(n => P.digit(n).every((bit,i) => board[i] === bit));
-    const asBits = rows.map((_,i) => board.slice(i*3,i*3+3).join('')).join(' / ');
+    const asBits = Array.from({length:5},(_,i) => board.slice(i*3,i*3+3).join('')).join(' / ');
     el.setAttribute('aria-label', num === undefined ? asBits : t('数字の','Digit ') + num);
   }
 
@@ -246,17 +243,28 @@ const stationView = (() => {
     const {rows:rs, cols:cs, pass, same, changed} = data;
     const concealed = mode === 0 && !same;
     $('checks').hidden = edit || mode === 1;
-    put('assumption',mode === 0 || mode === 3 ?
-      t('検査用の8ビットは、上から5行、左から3列の記録です。黄色が偶数枚なら0、奇数枚なら1です。','The eight check bits cover five rows from the top and three columns from the left. Even counts of yellow give 0 and odd counts give 1. ') +
-      t('この記録は正しく届いています。','All eight arrived intact. ') +
-      (mode === 0 ? t('実験1では最初に1枚だけ裏返ったとわかっています。','In step 1 we know exactly one dot flipped in transit. ') :
-        t('実験4では最初に3枚が裏返りました。','In step 4 three dots flipped in transit. ')) +
-      t('矢印の本数だけでは、1枚か3枚かを区別できません。','The arrow count alone cannot distinguish one flip from three.') : '');
+    const legend = $('assumption');
+    legend.replaceChildren();
+    if (mode === 0 || mode === 3) {
+      for (const [name,meaning] of [
+        [t('水平パリティ','Horizontal parity'),t('横に3枚ずつ数え、右に記録','Count across 3 dots. Read the bit on the right.')],
+        [t('垂直パリティ','Vertical parity'),t('縦に5枚ずつ数え、下に記録','Count down 5 dots. Read the bit below.')]
+      ]) {
+        const line = append(legend,'span');
+        append(line,'strong','',name);
+        line.append(meaning);
+      }
+      legend.append(t('大きな板の黄色が偶数枚なら0、奇数枚なら1です。','Count only large yellow dots. Even gives 0, odd gives 1.'));
+    }
     $('inspector').hidden = mode !== 1;
     $('sketch').hidden = !edit;
     $('digit').value = state.preset;
-    rows.forEach((el,i) => el.classList.toggle('lit', !edit && rs.includes(i)));
-    cols.forEach((el,i) => el.classList.toggle('lit', !edit && cs.includes(i)));
+    const record = sentChecks();
+    const focus = mode === 1 ? Number(state.axis[1]) + (state.axis[0] === 'r' ? 0 : 5) : -1;
+    P.renderChecks($('rows'), $('cols'), record, edit ? null : data, focus);
+    put('boardRecord', (edit ? t('送信前の値。','Preview. ') : t('送信時の記録。','Sent parity. ')) +
+      t('右の水平パリティ、上から ', 'Horizontal parity on the right, top to bottom: ') + record.slice(0,5).join(' ') +
+      t('。下の垂直パリティ、左から ', '. Vertical parity below, left to right: ') + record.slice(5).join(' '));
     miniature('sent', sent, concealed);
     miniature('shown', shown, false);
     $('parity').className = pass ? 'yes' : 'no';
@@ -278,15 +286,33 @@ const stationView = (() => {
   function inspect() {
     const [axis,index] = state.axis;
     const view = P.line(state.shown,axis,+index), original = P.line(state.sent,axis,+index);
-    $('line').value = state.axis;
+    const horizontal = axis === 'r';
+    $('horizontal').setAttribute('aria-pressed', String(horizontal));
+    $('vertical').setAttribute('aria-pressed', String(!horizontal));
+    put('lineLabel', horizontal ? t('横に3枚','Across 3 dots') : t('縦に5枚','Down 5 dots'));
+    const picker = $('line');
+    if (picker.options[0]?.value !== axis + '0' || picker.lang !== document.documentElement.lang) {
+      picker.lang = document.documentElement.lang;
+      picker.replaceChildren();
+      for (let i=0; i < (horizontal ? 5 : 3); i++) {
+        const name = horizontal ? t((i + 1)+'行目','Row '+(i + 1)) : t(col(i)+'列','Column '+col(i));
+        picker.add(new Option(name,axis+i));
+      }
+    }
+    picker.value = state.axis;
     $('bits').replaceChildren();
     view.bits.forEach(bit => append($('bits'),'b',bit ? 'on' : '', String(bit)));
     put('arithmetic', view.bits.join(' ⊕ ') + ' = ' + view.parity);
-    const a = original.count, b = view.count;
-    put('counts', t('黄色の枚数が偶数か奇数かをパリティといいます。送信時は' + a + '枚（' + odd(original.parity) + '）、今は' + b + '枚（' + odd(view.parity) + '）です。' +
-      (original.parity === view.parity ? '同じ偶奇なので、ここに矢印は出ません。' : '偶奇が変わったので、矢印が出ます。'),
-      'Parity tells you whether the yellow dot count is even or odd. Sent: ' + a + ' (' + odd(original.parity) + '). Now: ' + b + ' (' + odd(view.parity) + '). ' +
-      (original.parity === view.parity ? 'Same parity, so no arrow here.' : 'The parity changed, so an arrow appears.')));
+    const match = original.parity === view.parity;
+    const side = horizontal ? t('右','right') : t('下','bottom');
+    const comparison = t('送信時 ','Sent ') + original.parity + (match ? ' ＝ ' : ' ≠ ') + t('今 ','Now ') + view.parity;
+    put('comparison',comparison);
+    append($('comparison'),'strong','',match ? t('一致','Match') : t('不一致','Mismatch'));
+    $('comparison').classList.toggle('different',!match);
+    put('counts',t('黄色は送信時に'+original.count+'枚（'+odd(original.parity)+'）、今は'+view.count+'枚（'+odd(view.parity)+'）です。',
+      'Yellow dots when sent: '+original.count+' ('+odd(original.parity)+'). Now: '+view.count+' ('+odd(view.parity)+'). ') +
+      (match ? t(side+'の小さな板の値と同じなので、矢印は出ません。','The result matches the small dot at the '+side+', so the arrow stays off.') :
+        t(side+'の小さな板の値と違うので、矢印が点きます。','The result differs from the small dot at the '+side+', so the arrow lights up.')));
     $('xorDetail').hidden = !state.guide;
     if (state.guide) {
       const diff = view.bits.map((bit,i) => bit ^ original.bits[i]);
@@ -393,14 +419,14 @@ const stationView = (() => {
         t('まだ元の絵に戻っていません。直前の操作を戻して、もう一度試しましょう。','The sign still differs. Undo your last move and try again.');
       text = same ? t('1枚だけが違うときは、矢印が指す行と列の交点が誤りの場所です。','With exactly one wrong dot, the two arrows pinpoint its location.') :
         guide ? t('上から3行目、左から2列目のB3です。紺色の板を押すと黄色に変わります。','Find B3, the middle dot in the third row. Press it to turn it yellow.') :
-        t('右の矢印は横の1行、下の矢印は縦の1列を指します。','An arrow on the right marks a row. One at the bottom marks a column.');
+        t('小さな板は送信時の記録です。今の偶奇と違うところに矢印が点きます。','Small dots store the original parity. Only a mismatch lights an arrow.');
       if (same) next = t('次へ　検査のしくみ →','Next · Parity check →');
       else if (pristine) { next = assist; command = 'guide'; }
       else { next = last; command = 'reset'; }
     } else if (mode === 1) {
-      prompt = t('白い点線の板を1枚選び、どの矢印が消えるか、または現れるかを予想してから押しましょう。','Choose a dot with a dashed ring. Predict which arrows will disappear or appear, then flip it.');
+      prompt = t('水平と垂直を切り替え、白い点線の中の黄色を数えましょう。大きな板を1枚裏返すと、どの矢印が変わりますか？','Switch between horizontal and vertical parity. Count the yellow dots with dashed rings. Flip one large dot. Which arrows change?');
       text = guide ? '' :
-        t('黄色は1、紺色は0です。⊕ はXOR（エックスオア）の記号です。2つの値が同じなら0、違えば1。左から順に計算します。','Yellow is 1 and navy is 0. The symbol ⊕ means XOR. Two equal bits give 0 and two different bits give 1. Work from left to right.');
+        t('黄色が偶数枚なら0、奇数枚なら1です。⊕（XOR）はこの偶奇を求める計算に使います。','An even number of yellow dots gives 0 and an odd number gives 1. Use ⊕ (XOR) to calculate this parity.');
       hint = guide ? t('計算を閉じる','Hide XOR') : t('XOR（⊕）の計算','How XOR (⊕) works');
       next = t('次へ　2から5へ →','Next · 2 to 5 →');
     } else if (mode === 2) {
@@ -572,7 +598,14 @@ const stationView = (() => {
     if (!inModel && $('undo').disabled) controls[changes[0] ?? 0].focus({preventScroll:true});
   }
   $('undo').addEventListener('click',() => undo());
-  $('line').addEventListener('change',e => { state.axis = e.target.value; render(); });
+  $('line').addEventListener('change', e => {
+    state.axis = e.target.value;
+    state.lines[state.axis[0]] = state.axis;
+    render();
+  });
+  for (const [id,axis] of [['horizontal','r'],['vertical','c']]) {
+    $(id).addEventListener('click', () => { state.axis = state.lines[axis]; render(); });
+  }
   $('digit').addEventListener('change',e => {
     const preset = e.target.value;
     if (preset === 'custom') return;
@@ -739,7 +772,11 @@ const stationView = (() => {
     text('h3','1　パリティは偶数・奇数のこと','1　Parity means even or odd');
     text('p','黄色を1、紺色を0とします。黄色が偶数枚なら検査用の数字は0、奇数枚なら1です。この1桁をパリティビットといいます。0枚も偶数です。',
       'Yellow is 1 and navy is 0. Store a single parity bit for each line. It is 0 for an even number of yellow dots and 1 for an odd number. Zero counts as even.');
-    text('p','この数字はXOR（排他的論理和）で計算できます。2つの値が同じなら0、違えば1です。たとえば黄色が3枚なら、1 ⊕ 1 ⊕ 1 ＝ 0 ⊕ 1 ＝ 1 です。',
+    text('p','水平パリティは、横に並ぶ大きな板3枚から求めて右に記録します。垂直パリティは、縦に並ぶ5枚から求めて下に記録します。絵の15ビットと、5行と3列の検査用の8ビットを合わせて23ビットです。小さな板は黄色の枚数に含めません。',
+      'For horizontal parity, count across three large dots and record the bit on the right. For vertical parity, count down five and record the bit below. Count only large dots. The 15 image bits and eight parity bits make 23 bits in all.');
+    text('p','実験01では、B3が黄色から紺色に変わりました。3行目もB列も、黄色が3枚から2枚に減ります。送信時の記録は両方とも1のままですが、今はどちらも0です。この違いが2本の矢印でわかります。実験05の「？」はまだ値がわからないので、その行と列の検査は保留です。',
+      'In step 01, B3 changes from yellow to navy. Row 3 and column B each drop from three yellow dots to two. Both stored bits stay at 1. Both new results are 0, so two arrows light up. In step 05 a question mark means a value is missing. Its row and column cannot be checked yet.');
+    text('p','パリティビットはXOR（排他的論理和）で計算できます。2つの値が同じなら0、違えば1です。たとえば黄色が3枚なら、1 ⊕ 1 ⊕ 1 ＝ 0 ⊕ 1 ＝ 1 です。',
       'Use XOR (exclusive OR) to compute parity. Equal bits give 0 and different bits give 1. For three yellow dots, 1 ⊕ 1 ⊕ 1 = 0 ⊕ 1 = 1.');
     text('p','変更前と変更後で、同じ位置どうしのXORを計算すると、変わった位置だけが1になります。たとえば110と011なら結果は101です。両端が変わっても、黄色はどちらも2枚で、行のパリティは0のままです。',
       'Apply XOR to matching positions before and after a change. For 110 and 011 you get 101. Both ends changed, but both rows still have two yellow dots and parity 0.');
@@ -770,7 +807,7 @@ const stationView = (() => {
     t, coord,
     snapshot: () => {
       const check = P.compare(state.sent, state.shown);
-      return {bits: state.shown, edit: state.edit, mode, history: state.history,
+      return {bits: state.shown, record: sentChecks(), edit: state.edit, mode, history: state.history,
         check, success: goalReached(check), mismatch: describeMismatch(check.rows,check.cols), note: $('quick').textContent, ja};
     },
     flip: i => change([i]),

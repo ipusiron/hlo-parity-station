@@ -27,7 +27,7 @@ function localTarget(path) {
   assert.ok(readdirSync(join(root, ...parts)).includes(last), "Check case of " + target);
 }
 
-test("05の両駅に共通の矢印用ランプを置き、送信時の記録は設問に添える", () => {
+test("05は両駅に検査ビットを設け、欠落を不一致として表示しない", () => {
   const html = read("index.html");
   const relay = html.match(/<template id="view-relay">([\s\S]*?)<\/template>/)[1];
   for (const id of ["sendStation", "receiveStation"]) {
@@ -36,18 +36,17 @@ test("05の両駅に共通の矢印用ランプを置き、送信時の記録は
     assert.match(panel, /class="cols"/);
     assert.doesNotMatch(panel, /rowChecks|colChecks|rowRecord|colRecord/);
   }
-  const message = relay.split('id="transfer"')[1].split('id="error"')[0];
-  assert.match(message, /id="rowRecord"/);
-  assert.match(message, /id="colRecord"/);
+  assert.doesNotMatch(relay, /id="(?:rowRecord|colRecord)"/);
+  assert.match(read("relay.js"), /renderChecks\([^;]*,\s*record,\s*null,/);
 });
 
-// Each entry and the relay and quiz assets must switch to the same fresh cache key.
-const versionedFiles = ["navigation.js", "quiz.js", "quiz.css", "relay.js", "relay.css"];
+// A single revision covers the scripts and styles used by every activity.
+const versionedFiles = readdirSync(root).filter(file => /\.(?:css|js)$/.test(file)).sort();
 const digest = createHash("sha256");
 for (const file of versionedFiles) digest.update(readFileSync(join(root, file)));
 const revision = digest.digest("hex").slice(0, 12);
 
-test("通信実験・確認問題・画面切り替えの変更時に古いファイルを再利用しない", () => {
+test("各画面のスクリプトとスタイルの変更時に古いファイルを再利用しない", () => {
   for (const name of pages) {
     const html = read(name + ".html");
     for (const file of name === "index" ? versionedFiles : ["navigation.js"]) {

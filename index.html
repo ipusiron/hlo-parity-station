@@ -19,21 +19,21 @@
   <meta property="og:image:alt" content="HLO Parity Station　2番線と5番線の発車標">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="relay.css?v=279b6f8c9b9e">
-  <link rel="stylesheet" href="recovery.css">
-  <link rel="stylesheet" href="quiz.css?v=279b6f8c9b9e">
-  <script defer src="core.js"></script>
-  <script defer src="erasures.js"></script>
-  <script defer src="enamel.js"></script>
-  <script defer src="model.js"></script>
-  <script defer src="viewer.js"></script>
-  <script defer src="text-parity.js"></script>
-  <script defer src="station.js"></script>
-  <script defer src="relay.js?v=279b6f8c9b9e"></script>
-  <script defer src="recovery.js"></script>
-  <script defer src="quiz.js?v=279b6f8c9b9e"></script>
-  <script defer src="navigation.js?v=279b6f8c9b9e"></script>
+  <link rel="stylesheet" href="style.css?v=8b5381d53ec9">
+  <link rel="stylesheet" href="relay.css?v=8b5381d53ec9">
+  <link rel="stylesheet" href="recovery.css?v=8b5381d53ec9">
+  <link rel="stylesheet" href="quiz.css?v=8b5381d53ec9">
+  <script defer src="core.js?v=8b5381d53ec9"></script>
+  <script defer src="erasures.js?v=8b5381d53ec9"></script>
+  <script defer src="enamel.js?v=8b5381d53ec9"></script>
+  <script defer src="model.js?v=8b5381d53ec9"></script>
+  <script defer src="viewer.js?v=8b5381d53ec9"></script>
+  <script defer src="text-parity.js?v=8b5381d53ec9"></script>
+  <script defer src="station.js?v=8b5381d53ec9"></script>
+  <script defer src="relay.js?v=8b5381d53ec9"></script>
+  <script defer src="recovery.js?v=8b5381d53ec9"></script>
+  <script defer src="quiz.js?v=8b5381d53ec9"></script>
+  <script defer src="navigation.js?v=8b5381d53ec9"></script>
 </head>
 <body>
   <header>
@@ -80,10 +80,11 @@
             <div class="board" id="board">
               <div class="clabels" aria-hidden="true"><b>A</b><b>B</b><b>C</b></div>
               <div class="rlabels" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div>
-              <div id="dots" class="dots" role="group" aria-labelledby="boardTitle"></div>
+              <div id="dots" class="dots" role="group" aria-describedby="boardRecord" aria-labelledby="boardTitle"></div>
               <div id="rows" class="rows" aria-hidden="true"></div>
               <div id="cols" class="cols" aria-hidden="true"></div>
             </div>
+            <span id="boardRecord" class="sr-only"></span>
             <div class="grille" aria-hidden="true"><span>HLO–138</span></div>
           </div>
           <div class="toolbar">
@@ -105,9 +106,14 @@
             <p id="assumption"></p>
           </div>
           <div id="inspector" hidden>
+            <div class="directions">
+              <button type="button" id="horizontal"></button>
+              <button type="button" id="vertical"></button>
+            </div>
             <label id="pick"><span id="lineLabel"></span><select id="line"></select></label>
             <div class="bits" id="bits"></div>
             <p id="arithmetic"></p>
+            <p id="comparison" aria-live="polite"></p>
             <p id="counts"></p>
             <div id="xorDetail" hidden>
               <p id="xorIntro"></p>
@@ -350,11 +356,6 @@
 </div>
 <section id="transfer" aria-labelledby="question">
  <div class="message" aria-live="polite" aria-atomic="true"><div id="part"></div><h2 id="question"></h2><p id="guide"></p>
-  <div id="record">
-    <strong id="recordLabel"></strong>
-    <span><span id="rowTitle"></span> <span id="rowRecord" role="img"></span></span>
-    <span><span id="colTitle"></span> <span id="colRecord" role="img"></span></span>
-  </div>
   <p id="error"></p></div>
  <div class="pad">
    <div id="formula" hidden><div id="line"></div><div id="bits"></div></div>
