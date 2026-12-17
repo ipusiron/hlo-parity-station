@@ -48,6 +48,28 @@ test("同じ板を2度裏返すと元に戻り、入力盤面は常に不変", (
   assert.deepEqual(flip(board, [0, 0, 14, 14]), board);
 });
 
+test("実験03では同じ行・同じ列・対角の2枚で残る矢印が異なる。検査の合格と5の完成は区別できる", () => {
+  const sent = digit(2);
+  const goal = digit(5);
+  for (const [flips, rows, cols, remaining] of [
+    [[], [], [], [3, 5, 9, 11]],
+    [[3], [1], [0], [5, 9, 11]],
+    [[3, 5], [], [0, 2], [9, 11]],
+    [[3, 9], [1, 3], [], [5, 11]],
+    [[3, 11], [1, 3], [0, 2], [5, 9]],
+    [[3, 5, 9, 11], [], [], []],
+    [[0, 2, 3, 5], [], [], [0, 2, 9, 11]]
+  ]) {
+    const shown = flip(sent, flips);
+    const check = compare(sent, shown);
+    assert.deepEqual(check.rows, rows);
+    assert.deepEqual(check.cols, cols);
+    assert.equal(check.pass, !rows.length && !cols.length);
+    assert.deepEqual(compare(shown, goal).changed, remaining);
+    assert.deepEqual(flip(shown, remaining), goal);
+  }
+});
+
 test("「2」を「5」に変える4枚のうち3枚だけを裏返すと、交点は未変更の残り1枚を指す", () => {
   const sent = Object.freeze(digit(2));
   const corners = [3, 5, 9, 11];

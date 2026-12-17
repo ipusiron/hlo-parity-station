@@ -236,7 +236,15 @@ const stationView = (() => {
       cs.length ? t(mismatchCols+'列', (cs.length === 1 ? 'Column ' : 'Columns ') + mismatchCols) : ''].filter(Boolean).join(t('・',' + '));
   }
 
-  const goalReached = data => mode === 4 && !state.edit && data.changed.length === 4 && data.pass;
+  const changesToFive = () => P.compare(state.shown, P.digit(5)).changed;
+
+  function assess() {
+    const data = P.compare(state.sent, state.shown);
+    const remaining = mode === 2 ? changesToFive() : [];
+    const success = mode === 2 ? remaining.length === 0 :
+      mode === 4 && !state.edit && data.changed.length === 4 && data.pass;
+    return {...data, remaining, success};
+  }
 
   function indicators(data) {
     const {edit, shown, sent} = state;
@@ -267,19 +275,26 @@ const stationView = (() => {
       t('。下の垂直パリティ、左から ', '. Vertical parity below, left to right: ') + record.slice(5).join(' '));
     miniature('sent', sent, concealed);
     miniature('shown', shown, false);
-    $('parity').className = pass ? 'yes' : 'no';
-    put('parity', pass ? t('✓ 合格','✓ Passed') : t('! 不一致','! Mismatch'));
-    $('same').className = concealed ? '' : same ? 'yes' : 'no';
-    $('same').toggleAttribute('data-goal',goalReached(data));
-    put('same', concealed ? t('修理後に表示','Hidden for now') : same ? t('✓ 元の絵と一致','✓ Identical') :
-      (goalReached(data) ? '' : '× ') + t(changed.length + '枚違う',changed.length + (changed.length === 1 ? ' difference' : ' differences')));
+    const start = mode === 2 && same;
+    $('parity').className = start ? '' : pass ? 'yes' : 'no';
+    put('parity', start ? t('8ビットすべて一致','All 8 bits match') :
+      pass ? t('✓ 合格','✓ Passed') : t('! 不一致','! Mismatch'));
+    $('same').className = concealed || mode === 2 ? '' : same ? 'yes' : 'no';
+    $('same').toggleAttribute('data-goal',data.success);
+    put('same', concealed ? t('修理後に表示','Hidden for now') : start ? t('違いなし（0枚）','0 differences') :
+      same ? t('✓ 元の絵と一致','✓ Identical') :
+      (data.success || mode === 2 ? '' : '× ') + t(changed.length + '枚違う',changed.length + (changed.length === 1 ? ' difference' : ' differences')));
     const mismatch = describeMismatch(rs,cs);
     const note = edit ? t('作図中　検査は送信後に始まります。','Drawing mode · Send to start checking.') :
-      goalReached(data) ? t('✓ 目標達成。4枚変えても矢印は出ません。','✓ Goal reached. Four dots changed and no arrows remain.') :
+      start ? t('送った「2」と同じなので、矢印は点いていません。','The sign still shows the original 2, so no arrows are lit.') :
+      mode === 2 && data.success ? t('✓ 目標達成。「5」に変わっても、検査用の8ビットはすべて一致します。','✓ You made a 5. All eight parity bits still match.') :
+      mode === 2 && pass ? t('検査は通りましたが、まだ「5」ではありません。','The checks pass, but the sign does not show 5 yet.') :
+      data.success ? t('✓ 目標達成。4枚変えても矢印は出ません。','✓ Goal reached. Four dots changed and no arrows remain.') :
       !pass ? t('矢印が出た場所　' + mismatch, 'Arrows at ' + mismatch) :
       same ? t('✓ 検査に合格。送った絵と同じです。','✓ Check passed. The images match.') :
       t('！ 検査に合格。でも絵が違います。','! Check passed, but the images differ.');
-    $('quick').classList.toggle('danger', !edit && !same && !goalReached(data));
+    $('quick').classList.toggle('neutral', mode === 2 && !data.success);
+    $('quick').classList.toggle('danger', mode !== 2 && !edit && !same && !data.success);
     if ($('quick').textContent !== note) put('quick',note);
   }
 
@@ -392,15 +407,33 @@ const stationView = (() => {
       t('今は矢印が一方向だけに出ていて、交点がありません。','Only one direction has arrows. There is no intersection.'), retry];
   }
 
+  function fiveAdvice({same, success, remaining, changed, rows, cols}) {
+    if (same) return t('最初の1枚を裏返すと、どの行と列に矢印が点くでしょう？',
+      'Which row and column will light up when you flip the first dot?');
+    if (success) return t('2行目・4行目とA列・C列で、2枚ずつ変わりました。水平パリティも垂直パリティも元に戻り、検査では「2」と「5」を区別できません。',
+      'Rows 2 and 4 and columns A and C each changed in two places. Both horizontal and vertical parity returned to their original values. The checks cannot tell 2 from 5.');
+    if (remaining.length === 1) return t('最後の1枚（' + coord(remaining[0]) + '）を裏返すと、矢印はどうなるでしょう？',
+      'What will happen to the arrows when you flip the last dot, ' + coord(remaining[0]) + '?');
+    if (changed.some(i => !corners.includes(i))) return t('点線は「5」と違う場所です。余分に裏返した板にも点線が付きます。',
+      'The rings mark every dot that differs from 5, including any extra dots you flipped.');
+    if (changed.length === 1) return t('1枚を裏返すと、その行の水平パリティと、その列の垂直パリティが変わります。',
+      'One flip changes horizontal parity in its row and vertical parity in its column.');
+    if (!rows.length) return t('同じ行で2枚変わり、水平パリティが元に戻りました。列の矢印は2本残ります。',
+      'Two flips in one row restored its horizontal parity. Two column arrows remain.');
+    if (!cols.length) return t('同じ列で2枚変わり、垂直パリティが元に戻りました。行の矢印は2本残ります。',
+      'Two flips in one column restored its vertical parity. Two row arrows remain.');
+    return t('別々の行と列で1枚ずつ変わり、行と列に2本ずつ矢印が点きました。',
+      'The flipped dots are in different rows and columns. Two row arrows and two column arrows light up.');
+  }
+
   function lesson(data) {
     const {guide, edit, history} = state;
     const {same, changed, pass} = data;
     const pristine = !history.length;
-    const five = changed.join() === corners.join();
     let prompt, text, hint = '', next = '', command = 'next';
     const last = t('最初から試す','Start over');
     const assist = guide ? guideOn() : t('ヒントを見る','Show hint');
-    const success = goalReached(data);
+    const {success} = data;
     const more = $('further');
     const relayNext = mode === 3 && pass && !same;
     more.hidden = relayNext;
@@ -430,12 +463,18 @@ const stationView = (() => {
       hint = guide ? t('計算を閉じる','Hide XOR') : t('XOR（⊕）の計算','How XOR (⊕) works');
       next = t('次へ　2から5へ →','Next · 2 to 5 →');
     } else if (mode === 2) {
-      prompt = five ? t('2番線が5番線に変わりました。絵が違っても、検査は合格です。','The sign reads 5, yet every arrow has disappeared.') :
-        t('白い点線で囲んだ板を押して、2行目と4行目の両端を裏返してください。','Flip the left and right ends of rows 2 and 4. Press the dots with dashed rings.');
-      text = five ? t('どの行と列でも、変わった板は0枚か2枚です。偶数・奇数は変わらないので、検査だけでは「2」と「5」を区別できません。','Each row and column changed in either zero or two places. Their parity stayed the same. This check cannot tell 2 from 5.') :
-        t('点線が残っている板はあと' + cells.filter(i => changed.includes(i) !== corners.includes(i)).length + '枚です。最後の1枚を押すと、矢印はどうなるでしょう？','Finish the outlined dots. What will happen to the arrows when you flip the last one?');
-      if (five) next = t('次へ　修理の落とし穴 →','Next · Repair trap →');
-      else { next = t('残りを裏返す','Flip remaining dots'); command = 'finish'; }
+      const left = data.remaining.length;
+      prompt = success ? t('2番線が5番線に変わりました。','The sign now shows platform 5.') :
+        same ? t('白い点線の4枚（A2、C2、A4、C4）を1枚ずつ裏返してください。','Flip the four outlined dots (A2, C2, A4 and C4) one at a time.') :
+        t('「5」まであと' + left + '枚。白い点線の板を裏返してください。',
+          left === 1 ? 'Flip the last outlined dot to make a 5.' : 'Flip the ' + left + ' outlined dots to make a 5.');
+      text = fiveAdvice(data);
+      if (success) next = t('次へ　修理の落とし穴 →','Next · Repair trap →');
+      else {
+        next = left === 1 ? t(coord(data.remaining[0]) + 'を裏返す','Flip ' + coord(data.remaining[0])) :
+          t(left + '枚をまとめて裏返す','Flip all ' + left + ' at once');
+        command = 'finish';
+      }
     } else if (mode === 3) {
       [prompt,text] = trapAdvice(data,guide);
       if (relayNext) { next = t('05 2駅で通信実験へ →','05 Two stations →'); command = 'relay'; }
@@ -455,7 +494,7 @@ const stationView = (() => {
     put('extraHint',mode === 4 && !edit && guide && !success ?
       t('ヒント　好きな長方形を決め、その四隅の板だけを裏返しましょう。','Hint: Pick a rectangle and flip only its four corners.') : '');
     $('hint').dataset.cmd = success ? 'theory' : 'guide';
-    const complete = mode === 0 && same || mode === 2 && five || mode === 3 && pass && !same || success;
+    const complete = mode === 0 && same || mode === 3 && pass && !same || success;
     put('toResults', edit ? t('下絵・送信へ ↓','Draw & send ↓') :
       mode === 1 ? t('計算を見る ↓','See calculation ↓') :
       complete && mode !== 4 ? t('答え合わせ・次へ ↓','Results & next ↓') : t('判定を見る ↓','See results ↓'));
@@ -480,7 +519,7 @@ const stationView = (() => {
       $('action').dataset.cmd = 'first';
       return;
     }
-    const data = P.compare(state.sent,state.shown);
+    const data = assess();
     $('step').closest('.task').dataset.mode = mode;
     $('step').replaceChildren();
     if (mode < 4) {
@@ -492,7 +531,7 @@ const stationView = (() => {
     $('reset').querySelector('span').textContent = keep ? t('送った絵に戻す','Restore sent sign') : t('やり直す','Restart');
     put('title',titles()[mode]);
     const inspection = mode === 1 ? inspect() : [];
-    const marked = mode === 2 ? cells.filter(i => data.changed.includes(i) !== corners.includes(i)) :
+    const marked = mode === 2 ? data.remaining :
       state.guide && [0,3].includes(mode) && data.crossing !== null ? [data.crossing] : [];
     controls.forEach((btn,i) => {
       const bit = state.shown[i];
@@ -565,7 +604,7 @@ const stationView = (() => {
       case 'relay': $('action').dispatchEvent(new Event('open-relay')); break;
       case 'guide': hint(); break;
       case 'reset': reset(); break;
-      case 'finish': change(P.compare(state.shown,P.digit(5)).changed); break;
+      case 'finish': change(changesToFive()); break;
       case 'send': send(false); break;
       case 'edit': send(true); break;
     }
@@ -806,9 +845,9 @@ const stationView = (() => {
   installSignViewer({
     t, coord,
     snapshot: () => {
-      const check = P.compare(state.sent, state.shown);
+      const check = assess();
       return {bits: state.shown, record: sentChecks(), edit: state.edit, mode, history: state.history,
-        check, success: goalReached(check), mismatch: describeMismatch(check.rows,check.cols), note: $('quick').textContent, ja};
+        check, success: check.success, mismatch: describeMismatch(check.rows,check.cols), note: $('quick').textContent, ja};
     },
     flip: i => change([i]),
     undo: () => undo(true)

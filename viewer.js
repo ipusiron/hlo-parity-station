@@ -80,7 +80,8 @@ function installSignViewer({t,coord,snapshot,flip,undo}) {
       t('　元の絵と違う板は'+state.check.changed.length+'枚です。',' Dots changed: '+state.check.changed.length+'.') : '';
     const result = (state.edit || state.check.pass ? state.note : t('正面の矢印　','Front arrows at ') + state.mismatch) + summary;
     if ($('feedback3d').textContent !== result) put('feedback3d',result);
-    $('feedback3d').classList.toggle('danger', !state.edit && !state.check.same && !state.success);
+    $('feedback3d').classList.toggle('neutral', state.mode === 2 && !state.success);
+    $('feedback3d').classList.toggle('danger', state.mode !== 2 && !state.edit && !state.check.same && !state.success);
     put('frontLabel', t('正面のデータ','Front bit'));
     put('backLabel', t('裏面の色','Reverse face'));
     // A reverse face is a physical color, never a second logical bit.

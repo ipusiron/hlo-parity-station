@@ -240,6 +240,7 @@ main.wrap{container:station-layout / inline-size}
 #reset.keep{flex:1.55}
 @media(max-width:31rem){#reset.keep svg{display:none}}
 .note{border-radius:.35rem;background:var(--mist);color:var(--teal);padding:.66rem .8rem;font-weight:bold;font-size:.98rem}
+.note.neutral{background:var(--bg);color:var(--text)}
 .note.danger{background:var(--peach);color:var(--alert)}
 .pair{display:flex;gap:8%;justify-content:center;align-items:center;margin-bottom:1rem}
 .pair>div{text-align:center;flex:1}

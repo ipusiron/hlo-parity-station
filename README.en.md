@@ -101,13 +101,14 @@ The yellow dot moved, but each row still has one yellow dot. The parity check fo
 
 ### Experiment 3. Flip four dots and pass every check
 
-Select **Turn 2 into 5**. Press A2, C2, A4 and C4 once each, in that order.
+Select **Turn 2 into 5**. The sign starts at 2, just as it was sent. All eight parity bits match and no arrows are lit.
+Press the outlined dots A2, C2, A4 and C4 once each, in that order.
 Watch the arrows after the third flip. They disappear on the fourth. Compare the two results.
 
 | On screen | Result | What the app compares |
 |---|---|---|
 | Parity check | ✓ Passed | The parity of five rows and three columns |
-| Original image | × 4 differences | All 15 dots on the current sign and the original image kept for feedback |
+| Original image | 4 differences | All 15 dots on the current sign and the original image kept for feedback |
 
 You flipped the four corners of a rectangle. Row 2, row 4, column A and column C each changed in two places.
 Both 2 and 5 have row checks 11111 from top to bottom and column checks 010 from left to right.
