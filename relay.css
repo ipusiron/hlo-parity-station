@@ -16,7 +16,7 @@
 .scenery{position:absolute;left:0;bottom:0;width:100%;height:45cqw;z-index:-1}
 .scenery svg{width:100%;height:100%;display:block}
 .stage:before{content:"";background:linear-gradient(#fcf6e7,#ffefcc);position:absolute;inset:0;z-index:-2}
-.sign{--s:5.75cqw;display:grid;justify-items:center;align-content:center;grid-template-rows:auto auto auto;gap:calc(.22 * var(--s));position:absolute;left:4cqw;top:3.6cqw;width:36cqw;height:53cqw;isolation:isolate;overflow:hidden;border-radius:2cqw;background:#133a39;border:2px solid #0c272a;color:#ffe9b6;box-shadow:0 .4cqw 0 #102927,0 1cqw 1.8cqw #061f2c4d}
+.sign{--s:5.35cqw;display:grid;justify-items:center;align-content:center;grid-template-rows:auto auto auto;gap:calc(.22 * var(--s));position:absolute;left:4cqw;top:1.8cqw;width:36cqw;height:54.7cqw;isolation:isolate;overflow:hidden;border-radius:2cqw;background:#133a39;border:2px solid #0c272a;color:#ffe9b6;box-shadow:0 .4cqw 0 #102927,0 1cqw 1.8cqw #061f2c4d}
 #receiveStation{left:auto;right:4cqw}
 canvas,.sign:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .sign:after{content:"";box-shadow:inset 0 1px 1px 1px #c1d7be8c,inset 0 0 0 .6cqw #0512157a,inset 0 0 0 .77cqw #d8d7bc69,inset 0 -5px 7px #03111391}
@@ -26,12 +26,14 @@ canvas,.sign:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .plate,.foot b{color:#fff1bc;background:#142f32;text-shadow:0 1px 2px #000;box-shadow:0 1px 3px #07191e,inset 0 0 0 1px #d4bb7c,inset 0 0 0 2px #734e25;border-radius:.2em;white-space:nowrap}
 .plate{font:900 calc(var(--s)*.60)/1.5 "Yu Mincho",serif;width:72%;text-align:center;letter-spacing:.18em;text-indent:.18em}
 :lang(en) .plate{font:bold calc(var(--s)*.48)/1.8 Georgia;letter-spacing:.05em;text-indent:0}
-.matrix{--axis:calc(var(--s)*1.07);--check-size:calc(var(--s)*.7);display:grid;grid-template-columns:var(--axis) calc(3 * var(--s)) var(--axis);grid-template-rows:calc(.7 * var(--s)) calc(5 * var(--s)) var(--axis)}
-.matrix .mark{display:none}
-.matrix .checkBit.activeCheck{outline:2px solid #fff6da;outline-offset:0;box-shadow:0 0 0 3px #a3421a}
+.matrix{--axis:calc(var(--s)*1.28);--check-size:calc(var(--s)*.68);display:grid;gap:calc(var(--s)*.1);grid-template-columns:var(--axis) calc(3 * var(--s)) var(--axis);grid-template-rows:calc(.7 * var(--s)) calc(5 * var(--s)) var(--axis)}
+/* The lamps stay off for missing data. A white ring identifies the bit used for recovery. */
+.matrix .mark{width:calc(var(--s)*.33)}
+.matrix .checkLamp{gap:calc(var(--s)*.12)}
+.matrix .checkBit.activeCheck{outline:clamp(1px,calc(var(--s)*.08),2px) solid #fff6da;outline-offset:0;box-shadow:0 0 0 clamp(2px,calc(var(--s)*.12),3px) #a3421a}
 .matrix .grid{grid-area:2/2}
 .matrix :is(.clabels,.rlabels){font-size:clamp(.625rem,calc(var(--s)*.48),.94rem)}
-.grid{display:grid;grid-template-columns:repeat(3,var(--s));background:#061012;border-radius:3px;box-shadow:0 0 0 .28cqw #041016,0 .45cqw 0 .21cqw #6c8375;position:relative}
+.grid{display:grid;grid-template-columns:repeat(3,var(--s));background:#061012;border-radius:3px;box-shadow:0 0 0 calc(var(--s)*.08) #041016,0 calc(var(--s)*.05) 0 calc(var(--s)*.08) #6c8375;position:relative}
 .grid span{width:var(--s);height:var(--s);border:1px solid #203338;display:grid;place-items:center;background:linear-gradient(transparent 46%,#766652 46%,#a89162 53%,transparent 54%);position:relative}
 .grid i,#choices i{border-radius:50%;display:grid;place-items:center;font:700 calc(var(--s)*.61)/1 Consolas,monospace;font-style:normal;width:86%;height:86%;box-shadow:inset 0 1px 1px #fff8,inset 0 -2px 2px #0004,0 2px 3px #0006}
 .on{background:linear-gradient(145deg,#ffeb92,#ffdb53 53%,#ffbd2c);border:1px solid #ffdd60}
@@ -41,7 +43,7 @@ canvas,.sign:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .grid .stripe{border-color:#ff9851;background-color:#853d23}
 .grid .found{outline:2px solid #fffbdd;outline-offset:1px;z-index:1}
 .closed:after{content:attr(data-seal);position:absolute;display:grid;place-content:center;inset:0;background:repeating-linear-gradient(#435d5b,#314945 14%,#1a2f31 15%,#0e2126 16%);z-index:3;text-shadow:0 2px 2px #000;font-size:calc(var(--s)*.54);font-weight:bold;color:#fff4d6}
-.foot{gap:.55cqw;width:80%;justify-content:center}
+.foot{margin-top:calc(var(--s)*.18);gap:.55cqw;width:80%;justify-content:center}
 .foot:before,.foot:after{content:"";width:18%;height:calc(var(--s)*.35);background:repeating-linear-gradient(90deg,#0b2224 0 2px,transparent 2px 4px)}
 .foot b{font:bold calc(var(--s)*.34)/1.55 Georgia,serif;padding:.15em .52em;letter-spacing:.08em}
 #way{position:absolute;top:22cqw;left:50%;transform:translateX(-50%);display:grid;justify-items:center;font-weight:bold;font-size:clamp(1rem,4vw,1.5rem);color:#0b4242}
@@ -83,7 +85,7 @@ summary{font-size:.9375rem;padding:.63rem .15rem;color:var(--teal)}
 
 .stage{height:35cqw}
 .scenery{height:100%}
-.sign{--s:3.12cqw;top:2.5cqw;width:22.6cqw;height:29.1cqw;left:2.5cqw;border-radius:1.25cqw}
+.sign{--s:2.96cqw;top:1.95cqw;width:22.6cqw;height:30.25cqw;left:2.5cqw;border-radius:1.25cqw}
 #receiveStation{right:2.5cqw}
 .sign:after{box-shadow:inset 0 1px 1px 1px #c1d7be8c,inset 0 0 0 .38cqw #0512157a,inset 0 0 0 .48cqw #d8d7bc69,inset 0 -5px 7px #03111391}
 #way{top:2cqw;font-size:clamp(.85rem,2.1cqw,1rem);background:#fff8e1eb;padding:.15em 1em;border:1px solid #a88f5a;border-radius:2rem}
