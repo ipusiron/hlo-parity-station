@@ -674,6 +674,87 @@ const stationView = (() => {
   });
 
   const {messages, byteChecks} = globalThis.TextParity;
+  // Two encodings of the same digit. The 15 image bits are not compressed into the byte.
+  function digitFigure(notes) {
+    const digit = messages[0].at(-1);
+    const picture = P.digit(Number(digit));
+    const ascii = digit.charCodeAt(0);
+    const [byte] = byteChecks(digit).bits;
+    const figure = append(notes,'figure','digit-figure');
+    const left = append(figure,'div','digit-side');
+    append(left,'strong','',t('絵の「2」 · 15ビット','Picture of 2 · 15 bits'));
+    const sign = append(left,'div','digit-sign');
+    sign.setAttribute('role','img');
+    const board = append(sign,'div','digit-panel');
+    const rows = append(sign,'div','digit-rows');
+    picture.forEach((bit,i) => {
+      append(board,'i',bit ? 'yellow' : '');
+      if (i%3 === 0) append(rows,'b','',picture.slice(i,i+3).join(''));
+    });
+    sign.setAttribute('aria-label',t('上の行から ','From the top row: ') +
+      Array.from(rows.children,row => [...row.textContent].join(' ')).join(' / '));
+    append(left,'span','',t('黄色は1、紺色は0','Yellow is 1, navy is 0'));
+    const right = append(figure,'div','digit-side');
+    append(right,'strong','',t('文字の「2」 · 8ビット','Character “2” · 8 bits'));
+    const ticket = append(right,'div','ascii-ticket');
+    ticket.setAttribute('aria-hidden','true');
+    append(ticket,'b','',digit);
+    const code = append(ticket,'div');
+    append(code,'small','','ASCII');
+    append(code,'b','',String(ascii));
+    const bits = append(right,'div','ascii-bits');
+    bits.setAttribute('role','img');
+    bits.setAttribute('aria-label',[...byte].join(' '));
+    const places = [];
+    [...byte].forEach((bit,i) => {
+      const cell = append(bits,'b',bit === '1' ? 'set-bit' : '',bit);
+      if (bit === '1') {
+        const weight = 2 ** (7-i);
+        places.push(weight);
+        append(cell,'small','',String(weight));
+      }
+    });
+    append(right,'span','',places.join(' + ') + ' = ' + ascii);
+    append(figure,'figcaption','',t(
+      '「1」の下の数を足すと、文字「2」の番号（50）になります。どちらの図も検査用のビットは含みません。',
+      'Add the numbers under the 1s to get 50, the ASCII code for “2”. Neither bit count includes the check bits.'));
+  }
+
+  // Each car has eight windows. A data window carries a byte, a check window carries a bit.
+  function packetFigure(notes) {
+    const message = messages[0];
+    const {horizontal,vertical} = byteChecks(message);
+    const figure = append(notes,'figure','packet-figure');
+    const caption = append(figure,'figcaption','',t('「TRACK 02」を送る順序','Sending “TRACK 02” in order'));
+    append(caption,'span','',t('合計80ビット','80 bits in total'));
+    const train = append(figure,'ol','packet-train');
+    const cars = [
+      [t('本文','Text'), message.length * 8, [...message]],
+      [t('水平パリティ','Row checks'), horizontal.length, horizontal],
+      [t('垂直パリティ','Column checks'), vertical.length, vertical]
+    ];
+    cars.forEach(([label,count,values],i) => {
+      const item = append(train,'li');
+      const name = append(item,'div','car-label');
+      append(name,'b','',String(i+1));
+      append(name,'strong','',label);
+      append(name,'span','',count + t('ビット',' bits'));
+      const car = append(item,'div','packet-car');
+      car.setAttribute('role','img');
+      car.setAttribute('aria-label',values.map(v => v === ' ' ? t('空白','space') : v).join(' '));
+      car.append($('parityCar').content.cloneNode(true));
+      const windows = append(car,'div','car-windows');
+      windows.setAttribute('aria-hidden','true');
+      for (const v of values) {
+        const blank = v === ' ';
+        append(windows,'b',blank ? 'space-char' : v === 1 ? 'set-bit' : '',blank ? t('空','SP') : String(v));
+      }
+    });
+    append(figure,'div','car-key',t(
+      '1両目の窓1つが表の1行（8ビット）です。6番目の「空」は空白です。2両目と3両目は、窓1つに検査用の1ビットを載せます。',
+      'Each window in the first car is one row of the table, a single character (8 bits). SP is a space. Each window in the other two cars holds one check bit.'));
+  }
+
   let example = 0;
   function byteFigure(notes) {
     const figure = append(notes,'figure','byte-figure');
@@ -770,12 +851,14 @@ const stationView = (() => {
       'If both stations use the same table of characters and numbers, the sender can send a character by sending its number. In ASCII, the number for the character “2” is 50 in decimal.');
     text('p','50をASCIIの7ビットで表すと0110010です。ここでは先頭に0を付けて、1文字を8ビット（1バイト）にそろえます。送信駅が00110010を送ると、受信駅は対応表を見て「2」と読み取れます。',
       'In seven-bit ASCII, 50 is 0110010. For this experiment we add a leading zero so each character takes eight bits (one byte). The receiver reads 00110010 as “2”.');
+    digitFigure(notes);
     text('h4','「TRACK 02」を8行×8列の表にする','Give each of the eight characters its own row');
     text('p','「TRACK 02」は空白を含めて8文字です。パリティを計算するために、1文字分の8ビットを1行に書きます。左端が最上位ビットです。下の表で、1行目の「T」、6行目の空白、8行目の「2」を確認してみましょう。',
       '“TRACK 02” has eight characters including the space. To calculate parity, write the eight bits for each character in a separate row, starting at the top. Row 1 holds “T”, row 6 holds the space and row 8 holds “2”. The most significant bit goes on the left.');
     text('h4','行と列に1ビットずつ、検査用の記録を付ける','Add one check bit per row and per column');
     text('p','「TRACK 02」の本文は8行×8列で64ビットです。検査用に各行に1ビットずつ、各列にも1ビットずつ加えます。送るデータは合計で64＋8＋8＝80ビットです。',
       'The eight rows of eight bits give 64 data bits for “TRACK 02”. Eight row checks and eight column checks add 16 bits, bringing the total to 80 bits.');
+    packetFigure(notes);
     text('p','もし末尾の「02」だけを送るなら、本文は2行×8列で16ビットです。検査用のビットは2行と8列の分で10ビットなので、合計は26ビットです。',
       'If we send only the last two characters, “02”, the two rows of eight bits give 16 data bits. Two row checks and eight column checks add 10 bits, for a total of 26 bits.');
     text('p','各行と各列で1を数え、偶数なら0、奇数なら1を記録します。これが行ごとの水平パリティと、列ごとの垂直パリティです。表を「送信時」から「受信時」に切り替えて、どの行と列が変わるか見てみましょう。',
