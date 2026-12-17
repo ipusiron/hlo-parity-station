@@ -12,6 +12,7 @@
 .dot.changed{outline:2px solid #ff9b61;outline-offset:-3px;border-radius:5px}
 .dot.changed .rotor{inset:13%}
 #guide,#reason{color:var(--text)}
+#reason{white-space:pre-line}
 #answers{display:grid;gap:.52rem}
 #answers:empty{display:none}
 #patterns summary{min-height:44px;padding:.55rem 0;color:var(--teal);cursor:pointer;font-weight:700}
@@ -25,6 +26,15 @@
 #explain{padding:.82rem;background:var(--mist);border-radius:.5rem}
 #outcome{display:block;color:var(--teal);margin-bottom:.3rem}
 #outcome.bad{color:var(--alert)}
+.flip-counts{width:100%;margin-top:.62rem;border-collapse:collapse;text-align:center;font-size:.91rem;font-variant-numeric:tabular-nums;background:var(--paper)}
+.flip-counts th,.flip-counts td{padding:.27rem .14rem}
+.flip-counts thead{background:var(--teal);color:var(--paper)}
+.flip-counts tbody tr+tr{border-top:1px solid var(--edge)}
+.flip-counts .diff td:nth-last-child(-n+2){color:var(--alert);background:var(--peach);font-weight:700}
+@container results (width < 21rem){
+  .flip-counts{font-size:.82rem}
+  .flip-counts th,.flip-counts td{padding-inline:.05rem}
+}
 #next{width:100%;min-height:3rem}
 #textExample{display:flex;align-items:center;min-height:44px;font-weight:700;font-size:.95rem}
 #question:focus,#explain:focus{outline:none}
