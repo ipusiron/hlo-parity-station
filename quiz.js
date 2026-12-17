@@ -58,9 +58,9 @@ const mountQuiz = (() => {
     q.data[7]=null;q.marks=row(2);
     q.restored=bit;
     return set(t('欠落した1ビット','One missing bit'),t('未着のB3は何色？','Which color is missing at B3?'),
-      t('「？」の左右は黄色です。送信時の記録から3行目の偶奇を読み取ってください。','Both neighbors of the missing dot are yellow. Read the check bit for row 3 to find the missing color.'),
+      t('「？」の左右は黄色です。3行目の右端にある数字から、送信時の偶奇を読み取ってください。','Both neighbors of the missing dot are yellow. Read the check bit for row 3 to find the missing color.'),
       [bit? t('黄色（1）','Yellow (1)'):t('紺色（0）','Navy (0)'),bit?t('紺色（0）','Navy (0)'):t('黄色（1）','Yellow (1)'),t('復元できない','Cannot recover it')],
-      t('左から3番目の記録は'+parity+'（'+(parity?'奇数':'偶数')+'）です。黄色が合計'+count+'枚なら記録と合います。','The third check bit is '+parity+' ('+(parity?'odd':'even')+'). The row needs '+count+' yellow dots. ')+
+      t('3行目の右端にある記録は'+parity+'（'+(parity?'奇数':'偶数')+'）です。黄色が合計'+count+'枚なら記録と合います。','The bit to the right of row 3 is '+parity+' ('+(parity?'odd':'even')+'). The row needs '+count+' yellow dots. ')+
       t('記録と左右の値で計算すると、','XOR the check bit and both neighbors. ')+parity+' ⊕ '+first+' ⊕ '+last+' = '+bit+t('です。','.'));
    }
    if(n===4){
@@ -163,8 +163,23 @@ const mountQuiz = (() => {
     };
   }
 
+  // Only show records supplied in the question. A missing value is not a failed check.
+  function boardIndicators(q, answered) {
+    const compared = answered && q.after ? q.after : q.arrows;
+    function strip(axis, count) {
+      return Array.from({length: count}, (_, n) => {
+        const bit = q.rec?.[axis]?.[n];
+        const pending = bit !== undefined && q.data.some((v, i) =>
+          v === null && (axis === 'rows' ? Math.floor(i / 3) : i % 3) === n);
+        const state = pending ? 'pending' : compared?.[axis].includes(n) ? 'lit' : '';
+        return {bit, state};
+      });
+    }
+    return {rows: strip('rows', 5), cols: strip('cols', 3)};
+  }
+
   if (commonJS) {
-    module.exports = {createQuiz};
+    module.exports = {createQuiz, boardIndicators};
     return;
   }
 
@@ -181,41 +196,55 @@ const mountQuiz = (() => {
     function make(parent,tag,txt,cls=''){
       const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el;
     }
-    function showChecks(rec){
+    function showChecks(rec, pending){
       const box=make($('guide'),'span','','checkdata');
-      const record=(label,bits)=>{
-        const item=make(box,'span',label);
-        make(item,'b',bits);
-      };
-      record(t('行（上から）','Rows (top first)'),rec.rows);
-      if(rec.cols)record(t('列（左から）','Columns (left first)'),rec.cols);
-      make(box,'span',t('黄色が偶数枚なら0、奇数枚なら1。','Yellow dots · 0 for even, 1 for odd.'));
+      make(box,'span',rec.cols?
+        t('右端は行、下端は列のパリティです。','Read row parity on the right and column parity below.'):
+        t('右端は各行のパリティです。','Read row parity on the right.'));
+      make(box,'span',t('黄色が偶数枚なら0、奇数枚なら1です。','An even number of yellow dots gives 0, an odd number gives 1.'));
+      if(!pending && !rec.cols)return;
+      const key=make(box,'span','','arrowKey');
+      make(key,'i','',pending?'keyIcon pending':'keyIcon lit').setAttribute('aria-hidden','true');
+      key.append(pending?
+        t('水色の矢印は「？」が残る'+(rec.cols?'行と列':'行')+'を指します。',
+          rec.cols?'Hollow blue arrows point to rows and columns with missing dots.':'The hollow blue arrow points to the row with a missing dot.'):
+        t('オレンジの矢印は、偶奇が記録と違う行と列を指します。','Solid orange arrows mark checks that disagree with the record.'));
     }
     function showBoard(q){
-     const marks=quiz.selection!==null&&q.after?q.after:q.arrows;
+     const indicators=boardIndicators(q,quiz.selection!==null);
+     const pending=[];
+     const board=cells.parentElement;
+     board.classList.toggle('hasChecks',!!q.rec);
+     board.classList.toggle('hasColumns',!!q.rec?.cols);
      cells.replaceChildren();
-     const descriptions=[];
+     const failed=[];
      q.data.forEach((bit,i)=>{
        const holder=make(cells,'span','',q.marks.includes(i)?'dot changed':'dot');
        const cls=bit===null?'rotor missing':bit?'rotor yellow':'rotor';
        make(holder,'i',bit===null?'?':'',cls);
      });
-     function arrows(selector,count,lit,label){
-       const group=document.querySelector(selector);
+     function strip(selector,items,label){
+       const group=board.querySelector(selector);
        group.replaceChildren();
-       for(let i=0;i<count;i++){
-         const active=lit?.includes(i);
-         make(group,'i','',active?'mark lit':'mark');
-         if(active)descriptions.push(label(i));
-       }
+       items.forEach(({bit,state},i)=>{
+         const pair=make(group,'span','','checkPair');
+         make(pair,'i','',state?'mark '+state:'mark');
+         if(bit!==undefined)make(pair,'b',bit,'checkBit');
+         if(state==='lit')failed.push(label(i));
+         if(state==='pending')pending.push(label(i));
+       });
      }
-     arrows('.rows',5,marks?.rows,i=>t((i+1)+'行目','row '+(i+1)));
-     arrows('.cols',3,marks?.cols,i=>t('ABC'[i]+'列','column '+'ABC'[i]));
+     strip('.rows',indicators.rows,i=>t((i+1)+'行目','row '+(i+1)));
+     strip('.cols',indicators.cols,i=>t('ABC'[i]+'列','column '+'ABC'[i]));
      put('caption',q.receipt ?? stationCaptions[t('ja','en')]);
      const labels=q.data.map(v=>v??'?').join('').match(/.../g).join(' ');
      $('sendStation').setAttribute('aria-label',labels+
        (q.marks.length?t('　印 ',' Marks ')+names(q.marks,ja):'')+
-       (descriptions.length?t('　矢印 ',' Arrows ')+descriptions.join(', '):''));
+       (q.rec?t('　行のパリティ ',' Row parity ')+q.rec.rows.split('').join(' '):'')+
+       (q.rec?.cols?t('　列のパリティ ',' Column parity ')+q.rec.cols.split('').join(' '):'')+
+       (pending.length?t('　未着で検査できない場所 ',' Pending checks ')+pending.join(', '):'')+
+       (failed.length?t('　検査が合わない場所 ',' Failed checks ')+failed.join(', '):''));
+     if(q.rec)showChecks(q.rec,pending.length>0);
     }
     function showPatterns(missing){
      const {a,b}=pair(missing?!quiz.version:quiz.version);
@@ -276,11 +305,10 @@ const mountQuiz = (() => {
          q.receipt=t('正解例','SOLUTION');
          q.hint=t('4枚目の'+coord(q.fourth)+'を裏返した後の発車標です。','The sign shows the result after flipping '+coord(q.fourth)+' as the fourth dot.');
        }
-       showBoard(q);
        $('counter').append('　'+q.topic);
        put('question',q.title);
        put('guide',q.hint);
-       if(q.rec)showChecks(q.rec);
+       showBoard(q);
        order.forEach((v,i)=>{
          const el=make($('answers'),'button','');
          el.type='button';
