@@ -18,6 +18,27 @@ test("通常のscriptでも動作し、行5個・列3個の順で記録する", 
   assert.equal(context.Erasures.solve(sent, record).candidates.length, 1);
 });
 
+test("05の6例を届いた行または列の値とパリティだけで復元できる", () => {
+  const context = {Parity: require("../core.js")};
+  runInNewContext(readFileSync(require.resolve("../relay.js"), "utf8"), context);
+  const examples = context.relayExamples();
+  const cases = [
+    ["B3", 2, 1, 1], ["B2", 1, 1, 0], ["A1", 0, 0, 1],
+    ["B4", 3, 0, 0], ["A3", 5, 0, 0], ["C2", 7, 1, 1]
+  ];
+  assert.equal(examples.length, cases.length);
+  examples.forEach(({pos, source, index, indices, check}, n) => {
+    const bits = erase(source, [index]);
+    const parity = checks(source);
+    const known = indices.filter(i => i !== index).map(i => bits[i]);
+    assert.equal(known.length, check < 5 ? 2 : 4);
+    const value = known.reduce((v, bit) => v ^ bit, parity[check]);
+    assert.deepEqual([pos, check, parity[check], value], cases[n]);
+    assert.deepEqual(solve(bits, parity).candidates, [source]);
+    assert.equal(value, source[index]);
+  });
+});
+
 test("4枚欠けてもB4、A4、A2、C2の順に確定できる", () => {
   const received = Object.freeze(erase(sent, [3, 5, 9, 10]));
   assert.deepEqual(solve(received, record), {
