@@ -35,9 +35,14 @@ function mountRecovery(lang) {
     table.replaceChildren();
     const focused = i => highlight && (highlight.axis === "r" ? Math.floor(i / 3) === highlight.line :
       highlight.axis === "c" ? i % 3 === highlight.line : i === highlight.index);
+    const check = (i,axis,line) => {
+      const disk = add(table,"b","check checkBit",record[i]);
+      disk.dataset.bit = record[i];
+      if (highlight?.axis === axis && highlight.line === line) disk.classList.add("activeCheck");
+    };
     add(table,"span","");
     for (const c of "ABC") add(table,"span","",c);
-    add(table,"span","",t("横","R"));
+    add(table,"span","");
     for (let row = 0; row < 5; row++) {
       add(table,"span","",row + 1);
       for (let i = row * 3; i < row * 3 + 3; i++) {
@@ -46,14 +51,14 @@ function mountRecovery(lang) {
         if (target === i) dot.classList.add("target-bit");
         add(dot,"span","rotor " + (bit === null ? "missing" : bit ? "yellow" : ""),bit ?? "?");
       }
-      add(table,"b","check",record[row]);
+      check(row,"r",row);
     }
-    add(table,"span","",t("縦","C"));
-    for (const bit of record.slice(5)) add(table,"b","check",bit);
+    add(table,"span","");
+    for (let col = 0; col < 3; col++) check(5+col,"c",col);
     const rows = received.map(b => b ?? "?").join("").match(/.../g);
     table.setAttribute("aria-label",t("上から順に ","Rows from top ") + rows.join(" / ") +
-      t("。行の記録 ",". Row checks ") + record.slice(0,5).join("") +
-      t("、列の記録 ",", column checks ") + record.slice(5).join(""));
+      t("。行の記録 ",". Row checks ") + record.slice(0,5).join(" ") +
+      t("、列の記録 ",", column checks ") + record.slice(5).join(" "));
   }
   function candidate(bits, n) {
     const card = add($("options"),"div","");
@@ -129,8 +134,8 @@ function mountRecovery(lang) {
     }
     put("heading",t("水平・垂直パリティで復元できる？","Can row and column parity recover the image?"));
     document.title = "HLO Parity Station | " + $("heading").textContent;
-    put("missingIntro",t("「？」は値が届かなかった場所です。ほかの板と、右端の水平パリティ（横）・下端の垂直パリティ（縦）は正しく届きました。",
-      "Each ? is a missing bit. Other dots, row checks (R) on the right and column checks (C) below arrived intact."));
+    put("missingIntro",t("「？」が未着の板です。ほかの板と、小さな板が示す水平パリティ（右・行ごと）と垂直パリティ（下・列ごと）は正しく届きました。",
+      "Each ? marks a missing dot. The other dots and all checks arrived intact. Small dots show horizontal parity for each row on the right and vertical parity for each column below."));
     put("which",t("欠け方","Pattern"));
     $("example").replaceChildren(...examples.map((p,i) => new Option(t(...p.name), i)));
     $("example").value = String(current);
@@ -170,8 +175,8 @@ function mountRecovery(lang) {
     $("options").replaceChildren();
     put("finding",""); put("math","");
     if (asking) {
-      put("why",t("黄色は1、紺色は0です。各行・各列の黄色の枚数が偶数なら記録は0、奇数なら1です。「？」が1個だけの行や列を探してください。",
-        "Yellow is 1 and navy is 0. Each check is 0 for an even number of yellow dots or 1 for odd. Look for a row or column with just one gap."));
+      put("why",t("黄色は1、紺色は0です。各行・各列で大きな板の黄色を数え、偶数枚なら0、奇数枚なら1を記録します。「？」が1個だけの行や列を探してください。",
+        "Yellow is 1 and navy is 0. Count only the large yellow dots in each row or column. Even gives 0 and odd gives 1. Look for a row or column with just one gap."));
       return;
     }
     if (!last) put("finding",(prediction === single ? t("正解。","Correct. ") : t("もう一度確認。","Look again. ")) +

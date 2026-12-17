@@ -16,7 +16,7 @@ details p{color:var(--mute);font-size:.96rem}
 #received .missing{border:1px dashed #ffe2a3;background:#9b3511}
 #received .focus{outline:2px solid #fc9051;outline-offset:-1px}
 #received .target-bit{outline:2px dashed #fff4d3;outline-offset:-1px}
-#received .check{padding:.18rem .27rem;background:#ffedc9;color:#172d34;border-radius:3px}
+#received .check{--check-size:calc(var(--tile)*.7)}
 .work .ticket{grid-area:auto}
 .ticket{gap:.56rem;padding:.85rem}
 #stamp{font-size:.9rem;font-weight:bold;color:var(--rust)}

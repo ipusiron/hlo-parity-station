@@ -56,10 +56,9 @@ test("初回・別例の盤面で復元、矢印、交点の誤訂正と同一�
     const sent = other ? [0, 1, 0] : [1, 1, 0];
     assert.equal(sent.map((bit, i) => bit ^ xor.data[6 + i]).join(""), xor.answers[0]);
     assert.equal(lost.data[7], null);
-    assert.equal(lost.data[6] ^ lost.data[8] ^ Number(lost.rec.rows[2]), lost.restored);
+    assert.equal(lost.data[6] ^ lost.data[8] ^ lost.record[2], lost.restored);
     assert.equal(lost.restored, original[7]);
-    const record = Array.from(four.rec.rows + four.rec.cols, Number);
-    const { candidates } = solve(four.data, record);
+    const { candidates } = solve(four.data, four.record);
     assert.equal(four.data.filter(bit => bit === null).length, 4);
     assert.deepEqual(new Set(candidates), new Set((other ? [3, 7] : [2, 5]).map(digit)));
 
@@ -78,11 +77,11 @@ test("初回・別例の盤面で復元、矢印、交点の誤訂正と同一�
     assert.equal(corners.after.pass, true);
 
     assert.deepEqual(a.data, b.data);
-    assert.deepEqual(a.rec, b.rec);
+    assert.deepEqual(a.record, b.record);
     assert.deepEqual(a.arrows, b.arrows);
     const possible = other ? [2, 5] : [3, 7];
     for (const [i, n] of possible.entries()) {
-      assert.equal(checks(digit(n)).join(""), a.rec.rows + a.rec.cols);
+      assert.equal(checks(digit(n)).join(""), a.record.join(""));
       const diff = compare(digit(n), a.data);
       assert.equal(diff.changed.length, i === 0 ? 1 : 3);
       assert.equal(diff.crossing, a.arrows.crossing);
@@ -132,12 +131,13 @@ test("確認問題と復習で矢印の位置を検算し、予想の答えを�
     const [one, xor, lost, four, predict, repair, triple, fourth, a, b] =
       quiz.queue.map(n => quiz.question(true, n));
     for (const q of [one, xor, predict]) assert.equal(arrows(q), "");
-    assert.deepEqual(lost.rec, {rows: retry ? "10001" : "10101", cols: ""});
-    assert.equal(arrows(lost), "3");
+    assert.equal(arrows(xor, true), retry ? "AB" : "AC");
+    assert.deepEqual(lost.record, checks(digit(retry ? 0 : 8)));
+    assert.equal(arrows(lost), "");
     lost.data[7] = lost.restored;
     assert.equal(arrows(lost, true), "");
     for (const answered of [false, true]) {
-      assert.equal(arrows(four, answered), retry ? "35AB" : "24AC");
+      assert.equal(arrows(four, answered), "");
       assert.equal(arrows(repair, answered), retry ? "2C" : "4B");
       assert.equal(arrows(triple, answered), retry ? "2ABC" : "135A");
       for (const q of [a, b]) assert.equal(arrows(q, answered), retry ? "4A" : "5B");
@@ -145,6 +145,40 @@ test("確認問題と復習で矢印の位置を検算し、予想の答えを�
     assert.equal(arrows(predict, true), retry ? "AB" : "AC");
     assert.equal(arrows(fourth), retry ? "4C" : "5C");
     assert.equal(arrows(fourth, true), "");
+    while (!quiz.ended) {
+      quiz.answer(1);
+      quiz.next();
+    }
+    quiz.next();
+  }
+});
+
+test("水平・垂直の送信記録を固定し、問1と問2の解答に直結する値だけを伏せる", () => {
+  const quiz = createQuiz();
+  for (const retry of [false, true]) {
+    for (const n of quiz.queue) {
+      const q = quiz.question(true, n);
+      const original = digit(n === 3 ? (retry ? 3 : 2) : n >= 8 ? (retry ? 2 : 3) : (retry ? 0 : 8));
+      if (n === 1) original.splice(6, 3, ...(retry ? [0, 1, 0] : [1, 1, 0]));
+      const record = checks(original);
+      const shown = record.slice();
+      if (n === 0) {
+        shown[retry ? 5 : 1] = null;
+        assert.deepEqual(q.marks, retry ? [0, 3, 6, 9, 12] : [3, 4, 5]);
+      }
+      if (n === 1) shown.fill(null, 5);
+      if (n === 2) {
+        assert.deepEqual(q.marks, retry ? [6, 7, 8] : [1, 4, 7, 10, 13]);
+        const known = q.marks.filter(i => i !== 7).map(i => q.data[i]);
+        assert.equal(known.reduce((xor, bit) => xor ^ bit, record[retry ? 2 : 6]), q.restored);
+        assert.ok(q.why.includes([record[retry ? 2 : 6], ...known].join(" ⊕ ")));
+      }
+      for (const question of [q, quiz.question(false, n)]) {
+        assert.deepEqual(boardIndicators(question, false).record, shown);
+        assert.deepEqual(boardIndicators(question, true).record, record);
+        assert.deepEqual(question.record, record);
+      }
+    }
     while (!quiz.ended) {
       quiz.answer(1);
       quiz.next();

@@ -11,7 +11,7 @@ function installSignViewer({t,coord,snapshot,flip,undo}) {
   const view = {yaw:29, pitch:12, zoom:false};
   const wrap = angle => (angle % 360 + 360) % 360;
   const clamp = pitch => Math.max(-60, Math.min(60, pitch));
-  let model, selected, drag, frame, transition, target, arrows, language;
+  let model, selected, drag, frame, transition, target, arrows, language, recordLabel;
   for (let i = 0; i < 15; i++) picker.add(new Option(coord(i),String(i)));
 
   function moveTo(yaw,pitch) {
@@ -44,17 +44,19 @@ function installSignViewer({t,coord,snapshot,flip,undo}) {
       explanation = t('背面では左からC・B・A列の順です。見える色は正面と逆です。見る向きを変えても、データは変わりません。',
         'From the back, the columns run C, B, A. Each dot shows the opposite color. Turning the sign leaves the data unchanged.');
     } else {
-      explanation = t('オレンジの枠が選んだ板です。別の板を押すと選択が移ります。背面に回して、色と列の並びを見比べましょう。',
-        'The orange corners mark the selected dot. Select another dot on the sign, then compare the colors and column order from the back.');
+      explanation = t('オレンジの枠が選んだ板です。大きな板を押して選べます。背面に回して色と列の並びを見比べましょう。',
+        'The orange corners mark the selected dot. Select a large dot, then compare the colors and column order from the back.');
     }
     if ($('viewHelp').textContent !== explanation) put('viewHelp',explanation);
     scene.setAttribute('aria-label', t('発車標の立体模型。','Station sign model. ') + coord(selected) +
-      t('を選択。水平',' selected. Horizontal ') + a + '°' + t('、上下',', vertical ') + b + '°');
+      t('を選択。水平',' selected. Horizontal ') + a + '°' + t('、上下',', vertical ') + b + '°' + (zoom ? '' : recordLabel));
   }
 
   function showValues(animate = false) {
     const state = snapshot();
-    const next = state.bits.map(bit => bit * Math.PI);
+    const next = [...state.bits, ...state.record].map(bit => bit * Math.PI);
+    recordLabel = t('。正面の行の検査ビット ', '. Front row checks ') + state.record.slice(0,5).join(' ') +
+      t('。列の検査ビット ', '. Column checks ') + state.record.slice(5).join(' ');
     const old = target;
     target = next;
     transition = animate && !reduce.matches && old
@@ -83,10 +85,17 @@ function installSignViewer({t,coord,snapshot,flip,undo}) {
     put('backLabel', t('裏面の色','Reverse face'));
     // A reverse face is a physical color, never a second logical bit.
     put('backBit',value ? t('紺色','Navy') : t('黄色','Yellow'));
+    const row = Math.floor(selected/3), col = selected%3;
+    const rowBit = state.record[row], colBit = state.record[5+col];
+    const pair = t((row+1)+'行目は'+rowBit+'、'+'ABC'[col]+'列は'+colBit+'です。',
+      'Row '+(row+1)+' has '+rowBit+' and column '+'ABC'[col]+' has '+colBit+'. ');
     put('modelNote', state.edit ?
-      t('作図中です。ここで裏返した板は、作図画面にも反映されます。','Drawing mode. Flipping a dot also changes the drawing on the main screen.') :
-      t('検査には正面の色を使います。板を裏返すと、実験画面の表示と検査結果も変わります。',
-        'The check uses the front colors. Flipping a dot updates both the sign and the results in your experiment.'));
+      t('作図中は正面の小さな板に検査ビットが出ます。', 'The small dots preview the check bits. ') + pair +
+      t('絵を変えると検査ビットも変わり、送信すると固定されます。',
+        'The check bits update as you draw. Sending locks them in place.') :
+      t('右の小さな板は水平パリティ、下は垂直パリティの記録です。',
+        'The small dots store horizontal parity on the right and vertical parity below. ') + pair +
+      t('今の偶奇が記録と違う行と列に矢印が点きます。', 'Arrows light up where parity differs.'));
     describeView();
     redraw();
   }
@@ -114,7 +123,7 @@ function installSignViewer({t,coord,snapshot,flip,undo}) {
     [view.yaw,view.pitch] = presets.angle;
     put('modelTitle',t('発車標を立体で見る','Explore the sign in 3D'));
     put('close3d',t('閉じる ×','Close ×'));
-    put('rotateHelp', t('ドラッグか矢印キーで回転。全体表示では板を押して選べます。','Drag or use the arrow keys to rotate. Tap a dot on the full sign to select it.'));
+    put('rotateHelp', t('ドラッグか矢印キーで回転。全体表示では大きな板を押して選べます。','Drag or use the arrow keys to rotate. Tap a large dot on the full sign to select it.'));
     put('posLabel',t('選ぶ板','Dot'));
     put('undo3d',t('1手戻す','Undo'));
     const labels = t(['正面','斜め','右側面','背面'],['Front','Angle','Side','Back']);

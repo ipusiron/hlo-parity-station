@@ -34,7 +34,9 @@ You can resume an experiment or a quiz in the same tab until you reload the page
 
 ![Experiment 1 starts with arrows beside row 3 and below column B.](assets/station-en.png)
 
-An arrow on the right points to a row. An arrow below the sign points to a column.
+The 15 large dots show the image. The eight small discs store the sender’s parity bits.
+An ivory disc shows 1 and a dark green disc shows 0. The numbers stay fixed after you send the image.
+An arrow lights up next to a row or column when its current parity differs from the stored bit.
 Columns run from A to C from left to right. Rows run from 1 to 5 from top to bottom.
 Experiment 1 hides the sent image until you finish the repair.
 
@@ -53,13 +55,23 @@ Press Enter or Space to flip the selected dot.
 ### Experiment 2. Use parity to detect an error
 
 Yellow means 1 and navy means 0. **Parity** tells you whether the number of ones is even or odd.
-For each row and column, the sender records 0 for an even number of yellow dots and 1 for an odd number.
-Zero counts as even. Five rows and three columns give eight check bits.
+Count only the large yellow dots. Record 0 for an even count (including zero) and 1 for an odd count.
 
-In **Parity check**, choose **Row 3** under **Inspect**.
-The sender had three yellow dots (111). The receiver has two (101).
-The change from odd to even triggers the arrow beside row 3.
-Column B also changed parity.
+| Direction | What to count | Where to read the stored bit |
+|---|---|---|
+| **Horizontal parity** | Across three dots in a row | On the right, one bit for each of five rows |
+| **Vertical parity** | Down five dots in a column | At the bottom, one bit for each of three columns |
+
+The sender transmits 15 image bits and eight parity bits, 23 bits in all. We assume the parity bits arrive intact.
+
+In **Parity check**, select **Horizontal parity** and read row 3.
+The outlined dots show 101. Two yellow dots give 0, but the small disc on the right shows 1.
+Switch to **Vertical parity** and read column B from top to bottom.
+The dots show 10001. Two yellow dots give 0 again. The disc below the column shows 1.
+
+Flip B3 where the two lines meet.
+Row 3 now reads 111 and column B reads 10101. Both have three yellow dots.
+The two stored bits stay at 1. Both arrows go out because each calculation now gives 1.
 
 The receiver calculates the eight bits from the sign and compares them with the sender’s record.
 Finding a mismatch is **error detection**.
@@ -79,7 +91,7 @@ Suppose a log records three switches as 001 before an operation and 100 afterwar
 
 Compare the bits at each position and you get 001 ⊕ 100 = 101.
 The ones in 101 mark the two switches that changed, on the left and right.
-To reproduce the table in experiment 2, select **Row 2**, press A2 and C2 once each and open **How XOR (⊕) works**.
+To reproduce the table in experiment 2, select **Horizontal parity** and **Row 2**, press A2 and C2 once each and open **How XOR (⊕) works**.
 
 XOR also computes parity. This time, combine the bits within one row from left to right.
 For 001 you get 0 ⊕ 0 ⊕ 1 = 1. For 100 you get 1 ⊕ 0 ⊕ 0 = 1.
@@ -124,8 +136,9 @@ Undo C1 and flip A5 instead. Which dot would you choose next to clear every arro
 
 ## 🎛️ Compare the front and back in 3D
 
-Each dot flips over like a disc in Othello.
+Each large dot flips over like a disc in Othello.
 One face is navy and the other is yellow.
+In **Draw & test**, the small parity discs also turn as you draw. **Send this sign** locks their values.
 
 In **Repair a dot**, open **3D view** before flipping any dots.
 Watch the center dot (B3) as you switch between **Front** and **Back**.
@@ -153,21 +166,18 @@ This time a question mark tells you exactly where the missing value belongs.
 Assume the other 14 dots and all eight check bits arrived intact.
 
 A shutter hides the original image after the train leaves.
-On the receiving sign, follow the orange arrows beside row 3 and below column B.
-They meet at the question mark on B3.
+The receiver shows a question mark at B3. We know its position but its color is missing.
+Row 3 and column B cannot be checked yet, so neither arrow lights up.
 
-![Two arrows point to B3 on the receiver. The sender’s parity bits appear below the question.](assets/relay-en.png)
+![B3 is missing. A white ring highlights the horizontal parity bit to the right of row 3.](assets/relay-en.png)
 
-Look for **Sent parity** below the question.
-Read the row bits from 1 to 5 and the column bits from A to C.
-In this example, the third bit under **Rows** is underlined.
-
+Follow row 3 across to the small disc with a white ring on the receiving sign.
 The check bit for row 3 is 1, which tells you there were an odd number of yellow dots.
 Both neighbors are yellow. A yellow B3 brings the total to three.
 XOR the check bit with the two known values and you get 1 ⊕ 1 ⊕ 1 = 1.
 
 If you pick the wrong color, compare the result of your calculation with the sender’s check bit.
-When you restore B3, both arrows go out and you can check column B too.
+After restoring B3, check that column B also has three yellow dots and matches the bit below it.
 
 ### Read rows and columns in six examples
 
@@ -209,9 +219,10 @@ Request that bit again and look for the next row or column with a single gap.
 [Take the 10-question quiz](https://ipusiron.github.io/hlo-parity-station/quiz.html?lang=en) for feedback after each answer.
 On your first attempt, questions 3 and 4 revisit the two cases from step 05. One dot is missing in the first case and all four corners of a rectangle are missing in the second.
 
-As in steps 01 and 02, arrows on the right point to rows and arrows below point to columns.
-In questions 3 and 4, the arrows point to lines with missing dots. Read the sender’s parity bits below the question.
-Question 3 supplies only row checks. In question 4, the arrows point to rows 2 and 4 and columns A and C.
+In question 1, count the yellow dots in row 2 to find its horizontal parity.
+In question 3, read the vertical parity below column B and use the four known dots to recover B3.
+In question 4, decide whether both 2 and 5 could match the record with four dots missing.
+A dash hides a check bit until you answer. A question mark means a data bit never arrived.
 
 For flipped dots, arrows mark rows and columns whose parity differs from the record.
 In question 5, predict which arrows will light up. The sign shows the result after you answer.

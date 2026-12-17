@@ -89,6 +89,38 @@
     };
   }
 
-  globalThis.Parity = Object.freeze({ digit, flip, line, compare });
+  // The stored bit and the result of the check are independent.
+  // A null bit is concealed or has not arrived yet. It never means zero.
+  function renderChecks(rowContainer, colContainer, record, mismatch, focus = -1) {
+    for (const [host, start, count, alerts] of [
+      [rowContainer, 0, 5, mismatch?.rows],
+      [colContainer, 5, 3, mismatch?.cols]
+    ]) {
+      if (!host.childElementCount) {
+        for (let i = 0; i < count; i++) {
+          const group = document.createElement('span');
+          group.className = 'checkLamp';
+          const arrow = document.createElement('i');
+          arrow.className = 'mark';
+          const disc = document.createElement('b');
+          disc.className = 'checkBit';
+          group.append(arrow, disc);
+          host.append(group);
+        }
+      }
+      Array.from(host.children).forEach((group,i) => {
+        const disc = group.lastElementChild;
+        const bit = record?.[start + i];
+        if (disc.dataset.bit !== String(bit ?? '?')) {
+          disc.dataset.bit = bit ?? '?';
+          disc.textContent = bit ?? '–';
+        }
+        disc.classList.toggle('activeCheck', focus === start + i);
+        group.firstElementChild.classList.toggle('lit', bit != null && !!alerts?.includes(i));
+      });
+    }
+  }
+
+  globalThis.Parity = Object.freeze({ digit, flip, line, compare, renderChecks });
   if (typeof module !== "undefined" && module.exports) module.exports = globalThis.Parity;
 })();
