@@ -246,6 +246,9 @@ Its seven-bit code is 0110010. We add a leading zero so that each character take
 Select **Sent** and find the “T” in row 1, the space in row 6 and the “2” (00110010) in row 8.
 Eight rows of eight bits give 64 data bits. Eight row checks and eight column checks bring the total to 80 bits.
 
+Select a data bit to count the ones in its row and column. Leave out the check bits on the right and bottom edges.
+With a keyboard, use Tab to enter the table and the arrow keys to move.
+
 Switch to **Received**. The receiver sees “TRACK 03”.
 Count the underlined bits in the last two characters below the table.
 One bit flip turns “TRACK 02” into “TRACK 03”. Three bit flips turn “TRACK 31” into the same message.

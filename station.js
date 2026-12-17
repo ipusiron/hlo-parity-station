@@ -755,28 +755,44 @@ const stationView = (() => {
       'Each window in the first car is one row of the table, a single character (8 bits). SP is a space. Each window in the other two cars holds one check bit.'));
   }
 
-  let example = 0;
+  let example = 0, selectedRow = 7, selectedCol = 7;
   function byteFigure(notes) {
     const figure = append(notes,'figure','byte-figure');
-    const label = append(figure,'label');
-    append(label,'span','',t('表で見る','Show'));
-    const pick = append(label,'select');
     const stages = [t('送信時','Sent'),t('受信時','Received'),t('別の送信例','Also possible')];
-    stages.forEach((stage,i) => pick.add(new Option(stage + ' · ' + messages[i],String(i))));
-    pick.value = String(example);
+    const choices = append(figure,'div','byte-stages');
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label',t('表で見る文字列','Message to inspect'));
+    const picks = stages.map((stage,i) => {
+      const button = append(choices,'button');
+      append(button,'span','',stage);
+      append(button,'b','',messages[i]);
+      button.addEventListener('click',() => {
+        example = i;
+        draw();
+      });
+      return button;
+    });
     const table = append(figure,'table');
+    const legend = append(figure,'div','trace-key');
+    append(legend,'b','',t('選んだ行と列','Selected row and column'));
+    append(legend,'span','',t('マスを押しても数字は変わりません。','Selecting a bit leaves its value unchanged.'));
+    const counts = append(figure,'div','byte-counts');
+    counts.setAttribute('role','status');
+    counts.setAttribute('aria-atomic','true');
+    counts.setAttribute('aria-label',t('選んだ行と列','Selected row and column'));
     const note = append(figure,'figcaption');
     note.setAttribute('role','status');
     const sent = byteChecks(messages[0]);
+
     function draw() {
+      picks.forEach((button,i) => button.setAttribute('aria-pressed',String(i===example)));
       const message = messages[example];
       const {bits,horizontal,vertical} = byteChecks(message);
       table.replaceChildren();
       append(table,'caption','',[
-        t('右端は行のパリティ、下端は列のパリティです。','The right edge shows row parity. The bottom shows column parity.'),
-        t('右端と下端は受信側で計算し直した値です。','The right and bottom edges show the receiver’s calculations.'),
-        t('点線の枠は送信例「02」との違いです。受信した「03」との違いは表の下で比べます。',
-          'Outlines show differences from “02”. Compare with the received “03” below the table.')
+        t('本文の数字を選ぶと、その行と列の「1」を数えます。右端と下端は数えません。','Select a data bit to trace its row and column. Skip the right and bottom edges when counting.'),
+        t('右端と下端は再計算した値です。赤い枠は届いた記録と合わない場所です。','The edges show recalculated bits. Red borders mark checks that disagree with the received record.'),
+        t('「02」との違い（点線）は4ビットです。行と列の「1」を数えてみましょう。','Four dashed outlines mark differences from “TRACK 02”. Count the ones along each line.')
       ][example]);
       const head = table.createTHead().insertRow();
       const body = table.createTBody();
@@ -790,32 +806,81 @@ const stationView = (() => {
       heading(head,t('横','Row'));
       bits.forEach((byte,r) => {
         const row = body.insertRow();
-        heading(row, (r+1) + '　' + (message[r] === ' ' ? t('空','SP') : message[r]));
+        heading(row, (r+1) + ' ' + (message[r] === ' ' ? t('空','SP') : message[r]));
         [...byte].forEach((bit,c) => {
-          const cell = append(row,'td',bit === '1' ? 'one' : '',bit);
-          if (bit !== sent.bits[r][c]) cell.classList.add('flipped');
+          const cell = append(row,'td',bit === '1' ? 'one' : '');
+          const different = bit !== sent.bits[r][c];
+          if (different) cell.classList.add('flipped');
+          const button = append(cell,'button','',bit);
+          button.setAttribute('aria-label',t(
+            (r+1)+'行目、'+(c+1)+'列目、'+bit+(different?'、02と異なる':''),
+            'Row '+(r+1)+', column '+(c+1)+', '+bit+(different?', differs from 02':'')));
+          button.addEventListener('click',() => inspect(r,c));
         });
         append(row,'td',horizontal[r] !== sent.horizontal[r] ? 'mismatch' : '',String(horizontal[r]));
       });
       heading(bottom,t('縦','Col'));
       vertical.forEach((value,c) => append(bottom,'td',value !== sent.vertical[c] ? 'mismatch' : '',String(value)));
       append(bottom,'td','','—');
+
+      // One tab stop for the data area. Only the eight data bits on each axis count.
+      const buttons = [...body.querySelectorAll('button')];
+      body.addEventListener('keydown',event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const moves = {ArrowUp:[-1,0], ArrowDown:[1,0], ArrowLeft:[0,-1], ArrowRight:[0,1]};
+        const move = moves[event.key];
+        if (!move) return;
+        event.preventDefault();
+        const r = selectedRow + move[0], c = selectedCol + move[1];
+        if (r<0 || r>=8 || c<0 || c>=8) return;
+        inspect(r,c);
+        buttons[r*8+c].focus();
+      });
+      function inspect(r,c) {
+        selectedRow = r;
+        selectedCol = c;
+        [...table.rows].forEach((row,i) => {
+          row.classList.toggle('trace-row',i===r+1);
+          [...row.cells].forEach((cell,j) => cell.classList.toggle('trace-col',j===c+1));
+        });
+        buttons.forEach((button,i) => {
+          const selected = i===r*8+c;
+          button.tabIndex = selected ? 0 : -1;
+          button.setAttribute('aria-pressed',String(selected));
+        });
+        counts.replaceChildren();
+        function result(axis,title,values,value,record) {
+          const line = append(counts,'div',axis+(example===1?' with-record':''));
+          const n = values.filter(bit => bit==='1').length;
+          append(line,'b','',title);
+          append(line,'span','',t('1が'+n+'個',n+(n===1?' one':' ones')));
+          append(line,'span','',value ? t('奇数','Odd') : t('偶数','Even'));
+          append(line,'strong',value===record ? '' : 'mismatch',String(value));
+          if (example===1) append(line,'b',value===record ? '' : 'mismatch',
+            (value===record?'＝ ':'≠ ')+t('記録 ','sent ')+record);
+        }
+        result('row-count',t((r+1)+'行目','Row '+(r+1)),[...bits[r]],horizontal[r],sent.horizontal[r]);
+        result('col-count',t((c+1)+'列目','Col '+(c+1)),bits.map(byte => byte[c]),vertical[c],sent.vertical[c]);
+      }
+      inspect(selectedRow,selectedCol);
       note.replaceChildren();
+      append(note,'b','whole-label',t('表全体','Whole table'));
       if (example === 1) {
-        append(note,'strong','mismatch',t('8行目と8列目　届いた記録 1 ≠ 再計算 0','Row 8 and column 8 · Received 1 ≠ Recalculated 0'));
+        append(note,'strong','mismatch',t('8行目と8列目で不一致。届いた記録はどちらも1、再計算すると0です。',
+          'Row 8 and column 8 both fail. Each received check is 1, but the new count gives 0.'));
       }
       note.append([
-        t('6行目の「空」は半角スペースです。8行目も8列目も1が3個なので、どちらの検査ビットも1です。',
-          'SP in row 6 is a space. Row 8 and column 8 each have three ones, so both check bits are 1.'),
-        t('「02」と比べ、本文の最後のビットが0から1に変わっています。8行目も8列目も1が4個です。',
-          'Compared with “02”, the last data bit changed from 0 to 1. Row 8 and column 8 each have four ones.'),
-        t('枠の4ビットは長方形の四隅にあります。各行と各列で変わるのは0ビットか2ビットなので、検査結果は「TRACK 02」と同じです。',
-          'The four outlined bits form a rectangle. Each row and column changes in zero or two places, so every check still matches TRACK 02.')
+        t('右端が水平パリティ、下端が垂直パリティです。6行目の「空」は半角スペースです。',
+          'The right edge holds row parity and the bottom edge holds column parity. SP in row 6 is a space.'),
+        t('本文の誤りが1ビットだけなら、8行目と8列目の交点（点線のマス）を1から0に戻すと「02」になります。',
+          'If just one data bit changed, restoring the bit at the intersection (dashed outline) from 1 to 0 gives “02”.'),
+        t('4か所は長方形の四隅です。同じ行や列で2ビットずつ変わるので、偶数・奇数は「TRACK 02」と同じです。',
+          'The four bits form a rectangle. Each affected row and column has two flips, keeping the same parity as “TRACK 02”.')
       ][example]);
       if (example !== 0) {
         const compare = append(note,'div','byte-compare');
-        append(compare,'div','legend',t('末尾2文字の比較。下線は届いた「03」と違うビットです。',
-          'Last two characters. Underlined bits differ from the received “03”.'));
+        append(compare,'div','legend',t('「03」との違い（下線）　「02」は1ビット、「31」は3ビット。',
+          'Differences from “03” are underlined. “02” differs by one bit and “31” by three.'));
         const received = byteChecks(messages[1]).bits;
         for (const index of [1,0,2]) {
           const rowBits = byteChecks(messages[index]).bits;
@@ -833,7 +898,6 @@ const stationView = (() => {
         }
       }
     }
-    pick.addEventListener('change',() => { example = Number(pick.value); draw(); });
     draw();
   }
 
@@ -859,13 +923,12 @@ const stationView = (() => {
     text('p','「TRACK 02」の本文は8行×8列で64ビットです。検査用に各行に1ビットずつ、各列にも1ビットずつ加えます。送るデータは合計で64＋8＋8＝80ビットです。',
       'The eight rows of eight bits give 64 data bits for “TRACK 02”. Eight row checks and eight column checks add 16 bits, bringing the total to 80 bits.');
     packetFigure(notes);
-    text('p','もし末尾の「02」だけを送るなら、本文は2行×8列で16ビットです。検査用のビットは2行と8列の分で10ビットなので、合計は26ビットです。',
-      'If we send only the last two characters, “02”, the two rows of eight bits give 16 data bits. Two row checks and eight column checks add 10 bits, for a total of 26 bits.');
-    text('p','各行と各列で1を数え、偶数なら0、奇数なら1を記録します。これが行ごとの水平パリティと、列ごとの垂直パリティです。表を「送信時」から「受信時」に切り替えて、どの行と列が変わるか見てみましょう。',
-      'Count the ones in each row and column. Record 0 for even and 1 for odd. The rows give horizontal parity and the columns give vertical parity. Switch from “Sent” to “Received” to see which row and column change.');
+    text('h4','行と列の「1」を数えてみよう','Count the ones along a row and a column');
+    text('p','まずは8行目の「2」と8列目に注目します。「1」の数が偶数なら0、奇数なら1です。「受信時」に切り替えると、どこが変わるでしょうか。',
+      'Start with the “2” in row 8 and follow column 8. An even count of ones gives 0 and an odd count gives 1. What changes when you choose “Received”?');
     byteFigure(notes);
-    text('p','本文64ビットは1行目から順に、各行を左から右へ読みます。続けて、行の記録8ビット（11010101）を上から順に、列の記録8ビット（01101101）を左から順に付けます。右下の「—」にはビットを置きません。送るのは合計80ビットです。',
-      'Read the 64 data bits left to right, one row at a time from the top. Append the eight row bits (11010101) from top to bottom, then the eight column bits (01101101) from left to right. The dash in the corner adds no bit. We send 80 bits in all.');
+    text('p','「TRACK 02」を送るときは、本文64ビットを1行目から順に、各行を左から右へ読みます。続けて、行の記録8ビット（11010101）を上から順に、列の記録8ビット（01101101）を左から順に付けます。右下の「—」にはビットを置きません。送るのは合計80ビットです。',
+      'To send “TRACK 02”, read the 64 data bits left to right, one row at a time from the top. Append the eight row bits (11010101) from top to bottom, then the eight column bits (01101101) from left to right. The dash in the corner adds no bit. We send 80 bits in all.');
     text('h4','「TRACK 03」と届いたら、どこを直す？','If “TRACK 03” arrives, which bit should change?');
     text('p','受け手は先頭の64ビットを同じ8行×8列に戻し、行と列のパリティを計算し直して、残りの16ビットと比べます。最後の文字が「3」（00110011）になると、8行目も8列目も1が4個になります。計算結果は0で、届いた記録の1と食い違います。',
       'The receiver rebuilds the grid from the first 64 bits, recomputes the checks and compares them with the last 16 bits. With a final “3” (00110011), row 8 and column 8 each have four ones. Both now give 0, while the received checks say 1.');
@@ -873,6 +936,9 @@ const stationView = (() => {
       'If the 16 check bits arrived intact and we know exactly one data bit flipped, change the bit at row 8, column 8 from 1 back to 0. All checks now match and the text reads “TRACK 02” again.');
     text('p','誤りの数がわからないときは、交点を直してよいとは限りません。表の「別の送信例」を見ると、「TRACK 31」も「TRACK 02」と同じ検査結果です。「31」のうち「3」の2ビットと「1」の1ビットが変わると、「03」と届きます。ここで「02」に直すと、検査には合格しても番線を間違えます。実験4と同じ落とし穴です。',
       'What if we do not know how many bits flipped? Choose “Also possible”. “TRACK 31” has the same check bits as “TRACK 02”. Two flips can change “3” to “0” and one flip can change “1” to “3”. The receiver sees “03” again. Changing it to “02” would pass every check and still give the wrong track, just as in step 4.');
+    text('h4','「02」の2文字だけなら何ビット？','How many bits for just “02”?');
+    text('p','もし末尾の「02」だけを送るなら、本文は2行×8列で16ビットです。検査用のビットは2行と8列の分で10ビットなので、合計は26ビットです。',
+      'If we send only the last two characters, “02”, the two rows of eight bits give 16 data bits. Two row checks and eight column checks add 10 bits, for a total of 26 bits.');
     text('h4','インターネットでも同じ方法を使う？','Does the Internet use this format?');
     text('p','8行×8列に並べて80ビットを送るのは、この教材で決めたルールです。文字の表し方は文字符号化方式によって変わります。たとえばUTF-8では「2」は1バイト、「駅」は3バイトです。',
       'The 80-bit format is a teaching example. The encoding determines how many bytes a character uses. In UTF-8, “2” takes one byte and “駅” takes three.');
