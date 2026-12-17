@@ -47,8 +47,8 @@ const mountQuiz = (() => {
     q.rec=checks(original);
     return set(t('水平・垂直パリティ','Row and column parity'),
      t('4枚が未着。元の数字は決まる？','Four dots are missing. Which digit was sent?'),
-     t('送ったのは「'+a+'」か「'+b+'」です。「？」以外の11枚と、各行・各列の検査記録は正しく届きました。',
-       'The sender sent '+a+' or '+b+'. The other 11 dots and all row and column check bits arrived intact.'),
+     t('送ったのは「'+a+'」か「'+b+'」です。「？」以外の11枚と、各行・各列の検査記録は正しく届きました。矢印は「？」が残る行と列を指します。',
+       'The sender sent '+a+' or '+b+'. The other 11 dots and all check bits arrived intact. The arrows point to rows and columns with missing dots.'),
      [t('どちらもあり得る','Either is possible'),t('「'+a+'」だけ','Only '+a),t('「'+b+'」だけ','Only '+b)],
      t('「'+a+'」も「'+b+'」も行は'+q.rec.rows+'、列は'+q.rec.cols+'で、届いた11枚とも一致します。四隅が変わっても、各行と各列の偶奇は同じです。1枚を再送してもらえば残りも決まります。','Both '+a+' and '+b+' match the 11 dots, row checks '+q.rec.rows+' and column checks '+q.rec.cols+'. Flipping the four corners keeps every parity bit unchanged. Resending one missing bit resolves the rest.'));
    }
@@ -58,9 +58,9 @@ const mountQuiz = (() => {
     q.data[7]=null;q.marks=row(2);
     q.restored=bit;
     return set(t('欠落した1ビット','One missing bit'),t('未着のB3は何色？','Which color is missing at B3?'),
-      t('「？」の左右は黄色です。3行目の右端にある数字から、送信時の偶奇を読み取ってください。','Both neighbors of the missing dot are yellow. Read the check bit for row 3 to find the missing color.'),
+      t('「？」の左右は黄色です。矢印が指す3行目の記録を使いましょう。','Both neighbors are yellow. Use the check bit for row 3, where the arrow points.'),
       [bit? t('黄色（1）','Yellow (1)'):t('紺色（0）','Navy (0)'),bit?t('紺色（0）','Navy (0)'):t('黄色（1）','Yellow (1)'),t('復元できない','Cannot recover it')],
-      t('3行目の右端にある記録は'+parity+'（'+(parity?'奇数':'偶数')+'）です。黄色が合計'+count+'枚なら記録と合います。','The bit to the right of row 3 is '+parity+' ('+(parity?'odd':'even')+'). The row needs '+count+' yellow dots. ')+
+      t('行の記録の左から3番目が、3行目のパリティです。値は'+parity+'（'+(parity?'奇数':'偶数')+'）です。黄色が合計'+count+'枚なら記録と合います。','The third bit in the row record is '+parity+' ('+(parity?'odd':'even')+'). The row needs '+count+' yellow dots. ')+
       t('記録と左右の値で計算すると、','XOR the check bit and both neighbors. ')+parity+' ⊕ '+first+' ⊕ '+last+' = '+bit+t('です。','.'));
    }
    if(n===4){
@@ -163,19 +163,18 @@ const mountQuiz = (() => {
     };
   }
 
-  // Only show records supplied in the question. A missing value is not a failed check.
+  // Use the same lamps as steps 01 and 02. For erasures, point only to
+  // incomplete lines with a supplied record. Never count a missing dot as 0.
   function boardIndicators(q, answered) {
     const compared = answered && q.after ? q.after : q.arrows;
-    function strip(axis, count) {
-      return Array.from({length: count}, (_, n) => {
-        const bit = q.rec?.[axis]?.[n];
-        const pending = bit !== undefined && q.data.some((v, i) =>
-          v === null && (axis === 'rows' ? Math.floor(i / 3) : i % 3) === n);
-        const state = pending ? 'pending' : compared?.[axis].includes(n) ? 'lit' : '';
-        return {bit, state};
-      });
-    }
-    return {rows: strip('rows', 5), cols: strip('cols', 3)};
+    if (compared) return {rows: compared.rows, cols: compared.cols};
+    const rows = new Set(), cols = new Set();
+    q.data.forEach((bit, i) => {
+      if (bit !== null) return;
+      if (q.rec?.rows) rows.add(Math.floor(i / 3));
+      if (q.rec?.cols) cols.add(i % 3);
+    });
+    return {rows: [...rows], cols: [...cols]};
   }
 
   if (commonJS) {
@@ -196,55 +195,42 @@ const mountQuiz = (() => {
     function make(parent,tag,txt,cls=''){
       const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el;
     }
-    function showChecks(rec, pending){
+    function showChecks(rec){
       const box=make($('guide'),'span','','checkdata');
-      make(box,'span',rec.cols?
-        t('右端は行、下端は列のパリティです。','Read row parity on the right and column parity below.'):
-        t('右端は各行のパリティです。','Read row parity on the right.'));
-      make(box,'span',t('黄色が偶数枚なら0、奇数枚なら1です。','An even number of yellow dots gives 0, an odd number gives 1.'));
-      if(!pending && !rec.cols)return;
-      const key=make(box,'span','','arrowKey');
-      make(key,'i','',pending?'keyIcon pending':'keyIcon lit').setAttribute('aria-hidden','true');
-      key.append(pending?
-        t('水色の矢印は「？」が残る'+(rec.cols?'行と列':'行')+'を指します。',
-          rec.cols?'Hollow blue arrows point to rows and columns with missing dots.':'The hollow blue arrow points to the row with a missing dot.'):
-        t('オレンジの矢印は、偶奇が記録と違う行と列を指します。','Solid orange arrows mark checks that disagree with the record.'));
+      const record=(label,bits)=>{
+        const item=make(box,'span',label);
+        make(item,'b',bits);
+      };
+      record(t('行（上から）','Rows (top first)'),rec.rows);
+      if(rec.cols)record(t('列（左から）','Columns (left first)'),rec.cols);
+      make(box,'span',t('黄色が偶数枚なら0、奇数枚なら1。','Yellow dots · 0 for even, 1 for odd.'));
     }
     function showBoard(q){
-     const indicators=boardIndicators(q,quiz.selection!==null);
-     const pending=[];
-     const board=cells.parentElement;
-     board.classList.toggle('hasChecks',!!q.rec);
-     board.classList.toggle('hasColumns',!!q.rec?.cols);
+     const marks=boardIndicators(q,quiz.selection!==null);
      cells.replaceChildren();
-     const failed=[];
+     const descriptions=[];
      q.data.forEach((bit,i)=>{
        const holder=make(cells,'span','',q.marks.includes(i)?'dot changed':'dot');
        const cls=bit===null?'rotor missing':bit?'rotor yellow':'rotor';
        make(holder,'i',bit===null?'?':'',cls);
      });
-     function strip(selector,items,label){
-       const group=board.querySelector(selector);
+     function arrows(selector,count,lit,label){
+       const group=document.querySelector(selector);
        group.replaceChildren();
-       items.forEach(({bit,state},i)=>{
-         const pair=make(group,'span','','checkPair');
-         make(pair,'i','',state?'mark '+state:'mark');
-         if(bit!==undefined)make(pair,'b',bit,'checkBit');
-         if(state==='lit')failed.push(label(i));
-         if(state==='pending')pending.push(label(i));
-       });
+       for(let i=0;i<count;i++){
+         const active=lit.includes(i);
+         make(group,'i','',active?'mark lit':'mark');
+         if(active)descriptions.push(label(i));
+       }
      }
-     strip('.rows',indicators.rows,i=>t((i+1)+'行目','row '+(i+1)));
-     strip('.cols',indicators.cols,i=>t('ABC'[i]+'列','column '+'ABC'[i]));
+     arrows('.rows',5,marks.rows,i=>t((i+1)+'行目','row '+(i+1)));
+     arrows('.cols',3,marks.cols,i=>t('ABC'[i]+'列','column '+'ABC'[i]));
      put('caption',q.receipt ?? stationCaptions[t('ja','en')]);
      const labels=q.data.map(v=>v??'?').join('').match(/.../g).join(' ');
      $('sendStation').setAttribute('aria-label',labels+
        (q.marks.length?t('　印 ',' Marks ')+names(q.marks,ja):'')+
-       (q.rec?t('　行のパリティ ',' Row parity ')+q.rec.rows.split('').join(' '):'')+
-       (q.rec?.cols?t('　列のパリティ ',' Column parity ')+q.rec.cols.split('').join(' '):'')+
-       (pending.length?t('　未着で検査できない場所 ',' Pending checks ')+pending.join(', '):'')+
-       (failed.length?t('　検査が合わない場所 ',' Failed checks ')+failed.join(', '):''));
-     if(q.rec)showChecks(q.rec,pending.length>0);
+       (descriptions.length?t('　矢印 ',' Arrows ')+descriptions.join(', '):''));
+     if(q.rec)showChecks(q.rec);
     }
     function showPatterns(missing){
      const {a,b}=pair(missing?!quiz.version:quiz.version);
@@ -298,7 +284,10 @@ const mountQuiz = (() => {
        put('next',missed.length?t('間違えた問題を別の例で解く →','Retry missed topics →'):t('別の例で10問に挑戦 →','Try ten more →'));
      }else{
        if(answered && n===4)q.data=flip(q.data,q.marks);
-       if(answered && n===2)q.data[7]=q.restored;
+       if(answered && n===2){
+         q.data[7]=q.restored;
+         q.hint=t('B3を復元したので、3行目の矢印が消えました。','Restoring B3 clears the arrow for row 3.');
+       }
        if(answered && n===7){
          q.marks.push(q.fourth);
          q.data=flip(q.data,[q.fourth]);

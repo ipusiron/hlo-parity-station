@@ -205,12 +205,11 @@ Request that bit again and look for the next row or column with a single gap.
 [Take the 10-question quiz](https://ipusiron.github.io/hlo-parity-station/quiz.html?lang=en) for feedback after each answer.
 On your first attempt, questions 3 and 4 revisit the two cases from step 05. One dot is missing in the first case and all four corners of a rectangle are missing in the second.
 
-The board shows the sender’s row parity bits on the right and column parity bits along the bottom.
-Question 3 supplies only the row checks.
+As in steps 01 and 02, arrows on the right point to rows and arrows below point to columns.
+In questions 3 and 4, the arrows point to lines with missing dots. Read the sender’s parity bits below the question.
+Question 3 supplies only row checks. In question 4, the arrows point to rows 2 and 4 and columns A and C.
 
-- **Hollow blue arrows** point to rows and columns with missing dots. In question 4, look at rows 2 and 4 and columns A and C.
-- **Solid orange arrows** point to rows and columns whose parity differs from the sender’s record.
-
+For flipped dots, arrows mark rows and columns whose parity differs from the record.
 In question 5, predict which arrows will light up. The sign shows the result after you answer.
 In question 6, only row 4 and column B have orange arrows.
 What should you check before pressing B4?
