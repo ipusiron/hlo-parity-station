@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>HLO Parity Station | 届かなかった1ビット</title>
+  <meta name="description" content="2つの駅の間で「2番線」を送ります。届かなかった1枚の色を、検査の記録から推理してみましょう。">
+  <link rel="canonical" href="https://ipusiron.github.io/hlo-parity-station/relay.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hacking Lab Online">
+  <meta property="og:url" content="https://ipusiron.github.io/hlo-parity-station/relay.html">
+  <meta property="og:title" content="HLO Parity Station | 届かなかった1ビット">
+  <meta property="og:description" content="2つの駅の間で「2番線」を送ります。届かなかった1枚の色を、検査の記録から推理してみましょう。">
+  <meta property="og:image" content="https://ipusiron.github.io/hlo-parity-station/assets/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HLO Parity Station　2番線と5番線の発車標">
+  <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="relay.css">
+<script defer src="core.js"></script>
+<script defer src="erasures.js"></script>
+<script defer src="enamel.js"></script>
+<script defer src="relay.js"></script>
+</head>
+<body>
+<main>
+<header><a id="back" class="brand" href="index.html">← <i>HLO</i> Parity Station</a><span id="sub"></span><button id="language" lang="en">EN</button></header>
+<div class="lead"><h1 id="heading"></h1><p id="summary"></p></div>
+<div class="stage">
+  <div class="scenery" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="none">
+  <defs>
+    <linearGradient id="rsSky" x2="0" y2="1">
+      <stop stop-color="#f5f1e5"/><stop offset=".52" stop-color="#ffedc8"/><stop offset="1" stop-color="#ffd7a0"/>
+    </linearGradient>
+    <linearGradient id="rsWater" x2="0" y2="1">
+      <stop stop-color="#a2cdb9"/><stop offset=".43" stop-color="#6db9a8"/><stop offset="1" stop-color="#338586"/>
+    </linearGradient>
+    <linearGradient id="rsWindow" x2=".4" y2="1">
+      <stop stop-color="#0b2e35"/><stop offset="1" stop-color="#306161"/>
+    </linearGradient>
+    <linearGradient id="rsSun" x2="0" y2="1">
+      <stop stop-color="#e86032"/><stop offset="1" stop-color="#ffa343"/>
+    </linearGradient>
+    <g id="rsBird" fill="#235154"><path d="M-12-5Q-5-5 0-1Q6-7 14-5Q6-4 0 2Q-6-3-12-5Z"/></g>
+    <g id="rsSignal">
+      <path fill="#1e4444" d="M-3 230v-95h6v95zM-7 221H7v12H-7z"/>
+      <path stroke="#adbda7" stroke-width="1.5" d="M-1 155v64"/>
+      <rect x="-10" y="109" width="20" height="45" rx="10" fill="#102f33" stroke="#f5e6bd" stroke-width="2"/>
+      <circle cy="121" r="6" fill="#3d7471"/><circle cy="140" r="6" fill="#121e26"/>
+      <path d="M-7 117q7-9 14 0M-7 136q7-8 14 0" stroke="#091a26" stroke-width="2"/>
+      <path stroke="#223f3e" stroke-width="2" d="M-12 159h24M-8 184H8M-8 192H8"/>
+    </g>
+    <g id="rsMast">
+      <path d="M-3 231L-2 46h4l1 185z" fill="#325854"/>
+      <path d="M-1 52v175" stroke="#e6c687" stroke-width="1.4"/>
+      <path d="M-22 57h44M-15 83h40M0 78l19-20M-18 58 0 73M0 103l21-19M-16 52v6M14 52v6M-11 77v6M18 77v6" stroke="#385c55" stroke-width="3"/>
+      <path d="M-5 218H5v14H-5z" fill="#183e40"/>
+    </g>
+    <pattern id="rsLattice" width="80" height="38" patternUnits="userSpaceOnUse" y="250">
+      <path d="M0 0l40 38 40-38M0 0v38M80 0v38" stroke="#1a4143" stroke-width="6"/>
+      <path d="M0 0l40 35 40-35" stroke="#84aba0" stroke-width="1.5"/>
+      <circle cx="40" cy="33" r="2" fill="#e4b567"/>
+    </pattern>
+    <pattern id="rsTies" width="18" height="8" patternUnits="userSpaceOnUse" y="238">
+      <path d="M1 0H14V8H1Z" fill="#674e39"/><path d="M1 0H14v3H1Z" fill="#b99d68"/>
+    </pattern>
+    <g id="rsPier">
+      <path d="M-18 273h36l4 27h-44z" fill="#566965"/>
+      <path d="M-17 288h18v12h-21z" fill="#b3b298"/>
+      <path d="M-24 280h48v8h-48z" fill="#364c4d"/>
+      <path d="M-24 280H5v4h-29z" fill="#d8c28f"/>
+    </g>
+    <g id="rsTruck">
+      <path d="M-5 218h39v7H-5z" fill="#0e262c"/>
+      <g fill="#132b2f" stroke="#746e5e" stroke-width="1.6">
+        <circle cy="226" r="7.2"/><circle cx="27" cy="226" r="7.2"/>
+      </g>
+      <rect x="-3" y="222" width="33" height="7" rx="2" fill="#405353"/>
+      <path stroke="#132b2f" stroke-width="2" d="M5 224h17m-17 3h17"/>
+      <circle cy="226" r="2.5" fill="#a6afa0"/><circle cx="27" cy="226" r="2.5" fill="#a6afa0"/>
+    </g>
+    <g id="rsPane">
+      <rect width="13" height="17" rx="1.5" fill="url(#rsWindow)" stroke="#d2bb89"/>
+      <path fill="#6aa8a0" d="M1 1h9L1 10z" opacity=".74"/>
+      <path d="M0 9h13" stroke="#142d34" stroke-width="1.3"/>
+    </g>
+    <g id="rsDoor">
+      <rect width="14" height="43" rx="1" fill="#173d3d" stroke="#719089"/>
+      <path fill="#f2deb1" d="M1 1h12v25H1z"/>
+      <rect x="2.4" y="4" width="9" height="17" rx="1.2" fill="url(#rsWindow)"/>
+      <path d="M3 5h7l-7 7z" fill="#58978e"/>
+      <path fill="#da622f" d="M1 26h12v5H1z"/>
+      <path d="M2 33h10v8H2z" fill="#215551"/>
+      <path d="M0 42h14" stroke="#abb29d"/>
+    </g>
+  </defs>
+
+  <!-- Coastal light and the distant headlands. -->
+  <path d="M0 0H960V300H0Z" fill="#f5f1e5"/>
+  <path d="M0 0H960V157H0Z" fill="url(#rsSky)"/>
+  <circle cx="538" cy="94" r="42" fill="url(#rsSun)"/>
+  <path fill="#fff8dd" d="M193 61l57-4q11-8 27-4 14-6 27 1l31 3 26 4zM386 94l44-4 15-5 23 2 9-1 17 4 34 3zM537 79l39-5 15 1 9-3 34 5zM608 40l49-4 12-3 16 1 17-7 13 3 13-1 52 10zM374 39l14-3 41 2zM341 71l36-3 15 2z"/>
+  <use href="#rsBird" transform="translate(395 63) rotate(-11) scale(1.16)"/>
+  <use href="#rsBird" transform="translate(430 48) rotate(9) scale(.82)"/>
+  <use href="#rsBird" transform="translate(420 75) rotate(15) scale(.56)"/>
+  <use href="#rsBird" transform="translate(595 93) rotate(-8) scale(.58)"/>
+  <path fill="#aac9b8" d="M0 61l146 43 38-20 18 6 62-21 17 9 15-2 54 30 34-10 16 2 9-4 12 3 60 27 30 5 33-4 53-27 19 1 44-25 25 5 64-25 68 17 143-3v95H0z"/>
+  <path fill="#6da99b" d="M0 116l186-26 20 3 18-10 45 17 23-8 18 2 9-3 48 23 22 2 34 11 47 10 53 2 48-10 24-12 18-3 12-7 11 2 60-26 25 8 44-8 96 5 99 29v43H0z"/>
+  <path fill="#3f8078" d="M0 122l202-29 67 15 15 6 9-2 8 3 15-1 19 10 35 3 10 4 19 1 31 10h142l24-7 34-4 18-9 15-3 31-15 31 8 27-7 68 4 140 15v35H0z"/>
+  <path fill="url(#rsWater)" d="M0 141h960v159H0z"/>
+  <path fill="#fff2c6" d="M384 141h223l-39 3-127-1zM500 147h77l-38 3h-15zM506 154h41l-26 2zM524 160h48l-13 2h-51zM490 168h60l-27 2zM531 176h40l-16 3h-46zM498 185h46l-32 2zM528 193h46l-23 3h-60zM473 205h69l-19 3zM529 215h65l-49 3zM485 222h75l-60 4zM540 232h36l-38 3zM461 262h82l-39 4zM514 284h57l-28 3z"/>
+  <path fill="#dbe8ce" d="M372 149h49l-22 2zM465 153h22l-17 1.6zM582 147h35l-26 2zM412 161h48l-18 1.6zM611 165h39l-22 2zM586 179h60l-31 2zM422 189h47l-29 2zM335 173h67l-39 2zM301 195h80l-54 3zM306 213h53l-25 2zM380 222h74l-27 2zM607 204h75l-46 3zM655 211h50l-27 2zM646 230h41l-19 2zM300 268h92l-33 2zM578 274h77l-41 3z"/>
+  <path fill="#285f5c" d="M0 110h225l50 17 21 4 7 7 10-2 11 7 20 3 15 7h19l24 7H0zM960 105H763l-13 11-18 3-26 9-17 9-9-2-5 4-7-2-10 7-10 1-9 5-17 2-14 7h352z"/>
+  <path fill="#f9eec9" d="M452 137v30h-17zM455 145l9 22h-9z"/>
+  <path fill="#205154" d="M429 169h40l-7 5h-27z"/>
+  <path fill="#fff8df" d="M415 175h64l-24 2z"/>
+  <path fill="#1d514b" d="M0 133h198l34 14 13-1 8 7 14 1 10 7 13 3 18 13H0zM960 140H785l-34 2-12 6-11-4-18 12-10-3-20 8-6-2-14 10-16 4-11 5h327z"/>
+
+  <!-- Single-track girder bridge. -->
+  <use href="#rsPier" x="160"/><use href="#rsPier" x="320"/><use href="#rsPier" x="640"/><use href="#rsPier" x="800"/>
+  <path fill="url(#rsLattice)" d="M0 250h960v38H0z"/>
+  <path fill="#13383e" d="M0 283h960v6H0zM0 244h960v10H0z"/>
+  <path fill="#d9995e" d="M0 283h960v2H0zM0 244h960v2H0z"/>
+  <path fill="url(#rsTies)" d="M0 238h960v6H0z"/>
+  <path fill="#1c393d" d="M0 234h960v5H0z"/>
+  <path fill="#f8dda2" d="M0 234h960v1.7H0z"/>
+  <g fill="none" stroke="#476a61" stroke-width="1.6">
+    <path d="M0 30Q174 73 259 54M0 53Q141 97 265 80M960 35Q812 75 701 55M960 68Q818 103 697 81"/>
+  </g>
+  <use href="#rsMast" x="244"/><use href="#rsMast" x="716"/>
+  <use href="#rsSignal" x="292"/><circle cx="292" cy="121" r="5" fill="#7bffb2"/>
+  <use href="#rsSignal" x="668"/><circle cx="668" cy="140" r="5" fill="#ff7841"/>
+
+  <!-- Body coordinates stay fixed. The host moves this group along the rail. -->
+  <g id="train">
+    <use href="#rsTruck" x="20"/><use href="#rsTruck" x="128"/>
+    <path fill="#172e33" d="M0 217h181v8h5v3h-9v-6H3v4H0zM59 222h46v7H59zM108 222h10v6h-10z"/>
+    <path fill="#536861" d="M63 222h26v5H63zM94 222h9v5h-9zM151 221h29v8h-13z"/>
+    <path fill="#354d4d" d="M9 161q2-5 13-5h128q16 0 23 7v5H6zM25 153h28v5H25zM74 153h27v5H74zM116 153h14v6h-14z"/>
+    <path fill="#9baca1" d="M27 153h24v2H27zM76 153h23v2H76zM118 153h10v2h-10zM14 159h139l4 2H10z"/>
+    <path d="M4 166q0-5 6-5h157q12 0 13 10v43q0 5-6 5H4z" fill="#10514f" stroke="#133c3b" stroke-width="1.6"/>
+    <path d="M5 166h146v30H5z" fill="#ffeabe"/>
+    <path fill="#b4a67b" d="M4 166h145v3H4z"/>
+    <path fill="#ec733d" d="M4 196h147v6H4z"/>
+    <path fill="#ffb857" d="M4 196h147v2H4z"/>
+    <path fill="#67917d" d="M4 214h148v1.5H4z"/>
+    <use href="#rsDoor" x="8" y="170"/><use href="#rsDoor" x="128" y="170"/>
+    <use href="#rsPane" x="26" y="174"/><use href="#rsPane" x="40" y="174"/>
+    <use href="#rsPane" x="54" y="174"/><use href="#rsPane" x="68" y="174"/>
+    <use href="#rsPane" x="82" y="174"/><use href="#rsPane" x="96" y="174"/><use href="#rsPane" x="110" y="174"/>
+    <path fill="#153c40" d="M24 192h100v1H24zM146 170h6v22h-6z"/>
+    <path fill="#f6d9a0" d="M74 206h14v4H74z"/>
+    <path fill="#102e33" d="M1 169h3v20H1zM2 216h146v3H2z"/>
+    <path d="M149 169q0-7 9-7h17q8 0 9 9v44q0 5-6 5h-24q-5 0-5-6z" fill="#14625e" stroke="#103c3e" stroke-width="1.5"/>
+    <path fill="#ffeab9" d="M150 171q0-6 6-6h21q6 0 6 6v25h-33z"/>
+    <path fill="#133737" d="M160 165h13v6h-13zM152 173h29v20h-29z"/>
+    <path fill="#ffb158" d="M162 166h9v3h-9z"/>
+    <path fill="#35706f" d="M153 175h12v16h-12zM168 175h12v16h-12z"/>
+    <path fill="#8ebfac" d="M153 175h9l-9 10zM168 175h10l-10 10z"/>
+    <path stroke="#112e34" stroke-width="1.2" d="M159 192l-4-6m21 6-5-6"/>
+    <path fill="#f17c3d" d="M150 196h33v6h-33z"/>
+    <path fill="#ffc063" d="M150 196h33v2h-33z"/>
+    <g fill="#ffecac" stroke="#0d3b3f" stroke-width="1.4">
+      <circle cx="155" cy="168" r="3.2"/><circle cx="178" cy="168" r="3.2"/>
+      <circle cx="155" cy="210" r="2.5"/><circle cx="178" cy="210" r="2.5"/>
+    </g>
+    <path fill="#114a4c" d="M162 204h9v11h-9z"/>
+    <path fill="#688480" d="M150 215h34v4h-34z"/>
+    <path fill="#172c32" d="M164 217h6v7h-6z"/>
+  </g>
+</svg>
+</div>
+  <div class="sign" id="sendStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="grid"></div><div class="foot"><b>HLO–138</b></div></div>
+  <div id="way" aria-hidden="true"></div>
+  <div class="sign" id="receiveStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="grid"></div><div class="foot"><b>HLO–138</b></div></div>
+</div>
+<section id="lesson" aria-labelledby="question">
+ <div class="message" aria-live="polite" aria-atomic="true"><div id="part"></div><h2 id="question"></h2><p id="guide"></p><p id="error"></p></div>
+ <div class="pad">
+   <div id="formula" hidden><div id="line"></div><div id="bits"></div></div>
+   <div id="choices" hidden><button id="zero"><i class="off"></i><span></span></button><button id="one"><i class="on"></i><span></span></button></div>
+   <button id="action"></button>
+   <a id="moreMissing" hidden href="recovery.html"></a>
+ </div>
+</section>
+<details id="more">
+ <summary id="detailsTitle"></summary>
+ <div class="explanation"><div><h3 id="numbers"></h3><p id="record"></p><p id="calc"></p><p id="xorTip"></p></div><div><h3 id="condition"></h3><p id="difference"></p></div></div>
+</details>
+<noscript>JavaScriptを有効にすると実験できます。 Enable JavaScript to try the demo.</noscript>
+</main>
+</body>
+</html>

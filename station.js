@@ -1,0 +1,742 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const put = (id, value) => { $(id).textContent = value; };
+  const P = globalThis.Parity;
+  const requested = new URLSearchParams(location.search).get('lang');
+  const storageKey = 'hlo-parity-station-';
+  function saved(key) {
+    try { return localStorage.getItem(storageKey + key); } catch { return null; }
+  }
+  function remember(key, val) {
+    try { localStorage.setItem(storageKey + key, val); } catch { /* Private session. */ }
+  }
+  const preferred = [requested, saved('lang')].find(value => ['ja', 'en'].includes(value));
+  let ja = preferred ? preferred === 'ja' : /^ja/i.test(navigator.language);
+  const t = (jp, en) => ja ? jp : en;
+  const corners = [3, 5, 9, 11];
+  const labels = () => [
+    t('1枚を直す', 'Repair a dot'), t('検査のしくみ', 'Parity check'),
+    t('2から5へ', 'Turn 2 into 5'), t('修理の落とし穴', 'Repair trap'),
+    t('自由実験', 'Draw & test'), t('原理解説', 'How it works')
+  ];
+  const titles = () => [
+    t('元の数字を知らなくても直せる？', 'Fix it without the original?'),
+    t('なぜ矢印が出る？', 'What triggers an arrow?'),
+    t('2番線を5番線に変えよう', 'Change platform 2 to 5'),
+    t('同じ直し方で大丈夫？', 'Will the same repair work?'),
+    state.edit ? t('好きな絵を描こう', 'Draw your own sign') : t('絵を変えても検査に合格できる？', 'Can a different sign pass?')
+  ];
+  const col = i => 'ABC'[i];
+  const coord = i => col(i % 3) + (Math.floor(i / 3) + 1);
+  const odd = bit => bit ? t('奇数', 'odd') : t('偶数', 'even');
+  const cells = [...Array(15).keys()];
+  const digits = [...Array(10).keys()];
+  function blank() { return Array(15).fill(0); }
+  function initial(i) {
+    const sent = P.digit(2);
+    const changed = [[7], [7], [], corners.slice(0, 3), []][i] || [];
+    return {sent, shown:P.flip(sent, changed), history:[], guide:false, edit:i === 4, axis:'r2', preset:'2'};
+  }
+  const states = labels().map((_, i) => initial(i));
+  let mode = 0, state = states[mode], audio, sound = saved('click') === 'on';
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) sound = false;
+  function audioLabel() {
+    $('sound').disabled = !Audio;
+    $('sound').setAttribute('aria-pressed', String(sound));
+    put('volume', Audio ? t('音 ', 'Sound ') + (sound ? 'ON' : 'OFF') : t('音なし', 'No audio'));
+  }
+  function tap(total = 1) {
+    if (!sound || !Audio) return;
+    try {
+      audio ??= new Audio();
+      if (audio.state !== 'running') audio.resume().catch(() => { sound = false; audioLabel(); });
+      const tick = audio.createBuffer(1, Math.floor(audio.sampleRate * .037), audio.sampleRate);
+      const values = tick.getChannelData(0);
+      for (let n = 0; n < values.length; n++) {
+        const s = n / audio.sampleRate;
+        values[n] = (.48 * Math.sin(6000 * s) + .28 * Math.sin(14700 * s) + Math.random() - .5) * Math.exp(-140 * s) * .16;
+      }
+      for (let n = 0; n < Math.min(total, 4); n++) {
+        const src = audio.createBufferSource();
+        src.buffer = tick;
+        src.playbackRate.value = 1 - .08 * n;
+        src.connect(audio.destination);
+        src.start(audio.currentTime + .045 * n);
+      }
+    } catch { sound = false; audioLabel(); }
+  }
+
+  const append = (parent, tag, cls = '', txt = '') => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    node.textContent = txt;
+    parent.append(node);
+    return node;
+  };
+  const nav = labels().map((_, i) => {
+    const button = append($('modes'), 'button');
+    button.type = 'button';
+    button.addEventListener('click', () => choose(i));
+    return button;
+  });
+  const quiz = document.createElement('a');
+  quiz.target = '_blank';
+  quiz.rel = 'noopener noreferrer';
+  nav[3].after(quiz);
+  const controls = cells.map(i => {
+    const btn = append($('dots'), 'button', 'dot');
+    btn.type = 'button';
+    const disc = append(btn, 'span', 'rotor');
+    append(disc, 'i');
+    append(disc, 'i');
+    append(btn, 'strong').setAttribute('aria-hidden','true');
+    btn.addEventListener('click', () => change([i]));
+    btn.addEventListener('keydown', event => {
+      const off = {ArrowUp:-3, ArrowDown:3, ArrowLeft:-1, ArrowRight:1}[event.key];
+      if (off === undefined) return;
+      event.preventDefault();
+      if (Math.abs(off) === 1 && Math.floor(i / 3) !== Math.floor((i + off) / 3)) return;
+      controls[i + off]?.focus();
+    });
+    return btn;
+  });
+  const lamps = (id, count) => Array.from({length:count}, () => append($(id),'i','mark'));
+  const rows = lamps('rows',5), cols = lamps('cols',3);
+
+  const japaneseIntro = $('intro').textContent;
+  const ticket = $('specs').parentElement;
+  $('spec-title').addEventListener('click', () => {
+    const expand = $('rules').hidden;
+    $('rules').hidden = !expand;
+    $('spec-title').setAttribute('aria-expanded', String(expand));
+    if (expand) $('specs').scrollIntoView({block:'nearest'});
+  });
+
+  function describeSign() {
+    put('spec-title', t('判定ルール', 'Rules'));
+    const rules = $('rules');
+    rules.replaceChildren();
+    function rule(heading, description) {
+      const row = append(rules, 'div');
+      append(row, 'dt', '', heading);
+      append(row, 'dd', '', description);
+    }
+    rule(t('表示するデータ', 'Display data'),
+      t('この架空の発車標は、5行×3列の板で15ビットの絵を表します。黄色は1、紺色は0です。A2は左端の列の上から2枚目です。',
+        'This fictional sign has 15 dots in five rows and three columns. Each dot represents one bit. Yellow is 1 and navy is 0. A2 is the leftmost dot in the second row.'));
+    rule(t('検査用の8ビット', 'Eight parity bits'),
+      t('送信時に、行ごと、列ごとに黄色い板を数えます。偶数枚なら0、奇数枚なら1を記録します。この記録を固定し、表示板だけを裏返します。',
+        'For each row and column, the sender records 0 for an even number of yellow dots or 1 for an odd number. Only the display dots can flip. The eight recorded bits stay intact.'));
+    rule(t('縦・横の検査', 'Parity check'),
+      t('黄色の枚数が偶数から奇数、または奇数から偶数に変わると、その行の右や列の下に矢印が出ます。8ビットがすべて送信時と同じなら「合格」です。',
+        'An arrow on the right marks a row whose parity changed. An arrow below the sign marks a column whose parity changed. The check passes if all eight parity bits match.'));
+    rule(t('1枚を直せる条件', 'Correcting one error'),
+      t('裏返った板が1枚だけとわかっていれば、矢印の交点を押すと元に戻ります。矢印が縦横に1本ずつ出ただけでは、誤りが1枚とは限りません。',
+        'If you know that exactly one dot flipped, press the intersection to restore it. A single pair of arrows alone cannot tell you how many dots flipped.'));
+    rule(t('送った絵と比較', 'Original image'),
+      t('答え合わせのために、送った絵も別に残しています。15枚を1枚ずつ比べ、すべて同じときだけ「元の絵と一致」と表示します。実験1では修理が終わるまで答えを隠します。',
+        'The lesson keeps a separate copy of the original for feedback. The images are identical only if all 15 dots match. Experiment 1 hides the answer until the repair is complete.'));
+    $('spec-title').hidden = false;
+  }
+
+  function localize() {
+    const lang = t('ja','en');
+    document.documentElement.lang = lang;
+    document.title = 'HLO Parity Station | ' + t('発車標で学ぶ誤り検出', 'Find errors on a station sign');
+    $('home').href = 'https://hackinglab.online/?lang=' + lang;
+    $('previous').href = 'https://ipusiron.github.io/hlo-cipher-mill/?lang=' + lang;
+    $('lang').lang = t('en','ja');
+    put('lang',t('EN','日本語'));
+    put('intro', t(japaneseIntro, 'Spot transmission errors and see which ones you can fix.'));
+    put('choose',t('実験を選ぶ','Activity'));
+    $('lesson').setAttribute('aria-label',$('choose').textContent);
+    $('stations').href = 'relay.html?lang=' + lang;
+    put('stations',t('2駅で通信実験 ↗','Two stations ↗'));
+    put('textJump',t('「2番線」を文字で送ると？ →','Send a track number as text →'));
+    quiz.href = $('quizSmall').href = 'quiz.html?lang=' + lang;
+    quiz.replaceChildren();
+    append(quiz,'b','','05');
+    append(quiz,'span','',t('確認10問 ↗','Quiz ↗'));
+    put('quizSmall',t('05 確認10問 ↗','05 Quiz ↗'));
+    $('modes').setAttribute('aria-label', $('choose').textContent);
+    $('lesson').replaceChildren();
+    labels().forEach((label,i) => {
+      const num = i < 4 ? '0' + (i + 1) : '';
+      nav[i].replaceChildren();
+      if (num) append(nav[i], 'b', '', num);
+      append(nav[i], 'span', '', label);
+      $('lesson').add(new Option((num ? num + '  ' : '') + label, String(i)));
+    });
+    $('undo').querySelector('span').textContent = t('1手戻す','Undo');
+    $('view3d').querySelector('span').textContent = t('立体で見る','3D view');
+    put('caption',stationCaptions[lang]);
+    put('sentlabel',t('送った絵','Sent'));
+    put('shownlabel',t('今の表示','On display'));
+    put('parityLabel',t('縦・横の検査','Parity check'));
+    put('sameLabel',t('送った絵と比較','Original image '));
+    append($('sameLabel'),'span','',t('（答え合わせ用）','(for feedback)'));
+    put('lineLabel',t('調べる行・列','Inspect'));
+    $('line').replaceChildren();
+    rows.forEach((_,i) => $('line').add(new Option(t((i + 1) + '行目', 'Row ' + (i + 1)), 'r' + i)));
+    cols.forEach((_,i) => $('line').add(new Option(t(col(i) + '列', 'Column ' + col(i)), 'c' + i)));
+    put('template',t('下絵','Template'));
+    $('digit').replaceChildren();
+    $('digit').add(new Option(t('空白','Blank'),'blank'));
+    digits.forEach(i => $('digit').add(new Option(String(i), String(i))));
+    const custom = new Option(t('手描き','Custom'),'custom');
+    custom.disabled = true;
+    $('digit').add(custom);
+    put('tip',t('丸い板を押して絵を描きます。「この絵を送る」を押すと、今の絵を基準に検査できます。','Tap dots to draw. Send your sign to make it the reference for the next test.'));
+    describeSign();
+    audioLabel();
+    theory();
+  }
+
+  function miniature(id, board, hidden) {
+    const el = $(id);
+    el.replaceChildren();
+    el.classList.toggle('conceal', hidden);
+    el.setAttribute('role','img');
+    if (hidden) {
+      el.textContent = '?';
+      el.setAttribute('aria-label', t('修理後に表示','Revealed after the repair'));
+      return;
+    }
+    board.forEach(bit => append(el,'i',bit ? 'on' : ''));
+    const num = digits.find(n => P.digit(n).every((bit,i) => board[i] === bit));
+    const asBits = rows.map((_,i) => board.slice(i*3,i*3+3).join('')).join(' / ');
+    el.setAttribute('aria-label', num === undefined ? asBits : t('数字の','Digit ') + num);
+  }
+
+  function describeMismatch(rs,cs) {
+    const mismatchRows = rs.map(i => i+1).join(', ');
+    const mismatchCols = cs.map(col).join(', ');
+    return [rs.length ? t(mismatchRows+'行目', (rs.length === 1 ? 'Row ' : 'Rows ') + mismatchRows) : '',
+      cs.length ? t(mismatchCols+'列', (cs.length === 1 ? 'Column ' : 'Columns ') + mismatchCols) : ''].filter(Boolean).join(t('・',' + '));
+  }
+
+  const goalReached = data => mode === 4 && !state.edit && data.changed.length === 4 && data.pass;
+
+  function indicators(data) {
+    const {edit, shown, sent} = state;
+    const {rows:rs, cols:cs, pass, same, changed} = data;
+    const concealed = mode === 0 && !same;
+    $('checks').hidden = edit || mode === 1;
+    put('assumption',mode === 0 || mode === 3 ?
+      t('検査用の8ビットは、上から5行、左から3列の記録です。黄色が偶数枚なら0、奇数枚なら1です。','The eight check bits cover five rows from the top and three columns from the left. Even counts of yellow give 0 and odd counts give 1. ') +
+      t('この記録は正しく届いています。','All eight arrived intact. ') +
+      (mode === 0 ? t('実験1では最初に1枚だけ裏返ったとわかっています。','In step 1 we know exactly one dot flipped in transit. ') :
+        t('実験4では最初に3枚が裏返りました。','In step 4 three dots flipped in transit. ')) +
+      t('矢印の本数だけでは、1枚か3枚かを区別できません。','The arrow count alone cannot distinguish one flip from three.') : '');
+    $('inspector').hidden = mode !== 1;
+    $('sketch').hidden = !edit;
+    $('digit').value = state.preset;
+    rows.forEach((el,i) => el.classList.toggle('lit', !edit && rs.includes(i)));
+    cols.forEach((el,i) => el.classList.toggle('lit', !edit && cs.includes(i)));
+    miniature('sent', sent, concealed);
+    miniature('shown', shown, false);
+    $('parity').className = pass ? 'yes' : 'no';
+    put('parity', pass ? t('✓ 合格','✓ Passed') : t('! 不一致','! Mismatch'));
+    $('same').className = concealed ? '' : same ? 'yes' : 'no';
+    $('same').toggleAttribute('data-goal',goalReached(data));
+    put('same', concealed ? t('修理後に表示','Hidden for now') : same ? t('✓ 元の絵と一致','✓ Identical') :
+      (goalReached(data) ? '' : '× ') + t(changed.length + '枚違う',changed.length + (changed.length === 1 ? ' difference' : ' differences')));
+    const mismatch = describeMismatch(rs,cs);
+    const note = edit ? t('作図中　検査は送信後に始まります。','Drawing mode · Send to start checking.') :
+      goalReached(data) ? t('✓ 目標達成。4枚変えても矢印は出ません。','✓ Goal reached. Four dots changed and no arrows remain.') :
+      !pass ? t('矢印が出た場所　' + mismatch, 'Arrows at ' + mismatch) :
+      same ? t('✓ 検査に合格。送った絵と同じです。','✓ Check passed. The images match.') :
+      t('！ 検査に合格。でも絵が違います。','! Check passed, but the images differ.');
+    $('quick').classList.toggle('danger', !edit && !same && !goalReached(data));
+    if ($('quick').textContent !== note) put('quick',note);
+  }
+
+  function inspect() {
+    const [axis,index] = state.axis;
+    const view = P.line(state.shown,axis,+index), original = P.line(state.sent,axis,+index);
+    $('line').value = state.axis;
+    $('bits').replaceChildren();
+    view.bits.forEach(bit => append($('bits'),'b',bit ? 'on' : '', String(bit)));
+    put('arithmetic', view.bits.join(' ⊕ ') + ' = ' + view.parity);
+    const a = original.count, b = view.count;
+    put('counts', t('黄色の枚数が偶数か奇数かをパリティといいます。送信時は' + a + '枚（' + odd(original.parity) + '）、今は' + b + '枚（' + odd(view.parity) + '）です。' +
+      (original.parity === view.parity ? '同じ偶奇なので、ここに矢印は出ません。' : '偶奇が変わったので、矢印が出ます。'),
+      'Parity tells you whether the yellow dot count is even or odd. Sent: ' + a + ' (' + odd(original.parity) + '). Now: ' + b + ' (' + odd(view.parity) + '). ' +
+      (original.parity === view.parity ? 'Same parity, so no arrow here.' : 'The parity changed, so an arrow appears.')));
+    $('xorDetail').hidden = !state.guide;
+    if (state.guide) {
+      const diff = view.bits.map((bit,i) => bit ^ original.bits[i]);
+      const positions = view.indices.filter((_,i) => diff[i]).map(coord);
+      put('xorIntro', t('⊕ は同じ値なら0、違えば1です。上の式のように' + (axis === 'r' ? '1行分' : '1列分') + 'を順に計算すると、偶数なら0、奇数なら1になります。今度は、送信時と今の同じ位置どうしを比べましょう。',
+        'XOR (⊕) gives 0 for equal bits and 1 for different bits. Across one line it gives parity, 0 for even and 1 for odd. Now compare matching positions vertically.'));
+      const pairs = $('pairs');
+      pairs.replaceChildren();
+      for (const [label,bits] of [[t('送信時','Sent'),original.bits],[t('今の表示','Now'),view.bits],[t('同じ位置のXOR','Pairwise XOR'),diff]]) {
+        append(pairs,'dt','',label);
+        append(pairs,'dd','',bits.join(''));
+      }
+      put('xorChange',positions.length ?
+        t('結果が1の位置が変わりました。今回は' + positions.join('、') + 'です。','Each 1 marks a change. Changed dots: ' + positions.join(', ') + '.') :
+        t('すべて0なので、この範囲に変わった板はありません。','All zeros. No dots changed along this line.'));
+    }
+    return view.indices;
+  }
+
+  const guideOn = () => t('ヒントを隠す','Hide hint');
+  function sandboxAdvice(data) {
+    const n = data.changed.length;
+    const previous = state.history.at(-1);
+    const reducedByUndo = previous && P.compare(state.sent, previous.shown).changed.length < n;
+    const retry = t('「送った絵に戻す」で同じ絵からやり直せます。','Use “Restore sent sign” to try again with your drawing.');
+    if (n === 0) return [
+      t('4枚だけ変えて検査に合格させましょう。まず好きな板を1枚押してください。','Make four dots different and still pass. Flip any dot to begin.'),
+      t('同じ板を2回押すと元に戻ります。送った絵と違う位置を数えます。','Flipping a dot twice restores it. Count positions that differ from the sent sign.')];
+    if (n < 3) return [
+      t('今は' + n + '枚違います。別の板を押すと、どの矢印が消えそうですか？',
+        n + (n === 1 ? ' dot differs.' : ' dots differ.') + ' Which arrows might disappear if you flip another dot?'),
+      t('右の矢印は行、下の矢印は列を指します。1枚押すと、その行と列の矢印が切り替わります。','Look on the right for rows and below for columns. Each flip toggles one row arrow and one column arrow.')];
+    if (n === 3) {
+      if (data.crossing !== null) return [
+        t('あと1枚で矢印を全部消せます。どの板を押しますか？','One more flip can clear every arrow. Which dot would you choose?'),
+        t('矢印は縦と横に1本ずつです。両方を一度に変える位置を探しましょう。','One row and one column have arrows. Find the dot that changes both.')];
+      return [
+        t('あと1枚では矢印を全部消せません。','One more flip cannot clear every arrow. ') +
+          (reducedByUndo ? t('1手戻して、3枚目の場所を変えましょう。','Undo and choose a different third dot.') : retry),
+        t('矢印は右に' + data.rows.length + '本、下に' + data.cols.length + '本です。1枚で変えられるのは1行と1列だけです。',
+          'Row arrows: ' + data.rows.length + '. Column arrows: ' + data.cols.length + '. One flip changes only one row and one column.')];
+    }
+    if (n === 4 && data.pass) return [
+      t('4枚違うのに、検査に合格しました！','Four differences and the check still passes!'),
+      t('変えた板は長方形の四隅です。関係する行と列では2枚ずつが裏返り、黄色の枚数の偶奇が変わりません。','The four dots form a rectangle. Each affected row and column changed twice, so its parity stayed the same.')];
+    if (n === 4) return [
+      t('4枚変えましたが、矢印が残っています。','Four dots differ and arrows remain. ') +
+        (reducedByUndo ? t('1手戻し、矢印が縦と横に何本ずつあるか数えましょう。','Undo and count the row and column arrows.') : retry),
+      t('3枚のときに矢印が縦と横に1本ずつなら、次の1枚で全部消せます。','After three flips, a single pair of arrows can be cleared with one more flip.')];
+    return [
+      t('今は' + n + '枚違い、検査は' + (data.pass ? '合格' : '不合格') + 'です。次は4枚だけ変えてみましょう。',
+        n + ' dots differ. The check ' + (data.pass ? 'passes' : 'fails') + '. Try changing exactly four.'),
+      retry];
+  }
+
+  function trapAdvice(data, guide) {
+    const matchesStart = data.changed.join() === corners.slice(0,3).join();
+    if (matchesStart) return [
+      t('最初に3枚が裏返りました。実験1と同じように、矢印の交点を押してみましょう。','Three dots flipped in transit. Try pressing the intersection as in step 1.'),
+      guide ? t('変わった3枚はA2、C2、A4です。矢印が指すC4は、送信時のままです。','A2, C2 and A4 changed. The arrows point to C4, which is still correct.') :
+        t('交点の板を裏返せば、元の数字に戻るでしょうか？','Will flipping that dot restore the original?')];
+    const retry = t('「やり直す」で最初の配置に戻すと、交点が1カ所でも修理を間違える例を試せます。','Restart to see how a single intersection can lead to a wrong repair.');
+    if (data.same) return [t('送った絵に戻せました。','You restored the original sign.'),retry];
+    if (data.pass) {
+      const last = state.history.at(-1);
+      const direct = last && P.compare(state.sent,last.shown).changed.join() === corners.slice(0,3).join();
+      return [
+        direct ? t('正しいC4を裏返し、誤りが3枚から4枚に増えました。','Flipping the correct dot C4 raised the error count from three to four.') :
+          t('矢印は消えましたが、送った絵と' + data.changed.length + '枚違います。','The arrows are gone, but ' + data.changed.length + ' dots still differ.'),
+        t('矢印が縦横1本ずつでも、誤りが1枚とは限りません。交点を直せるのは、1枚だけが裏返ったとわかっているときです。','One pair of arrows can also mean three errors. Repairing the intersection is reliable only when exactly one dot flipped.')];
+    }
+    const count = data.rows.length * data.cols.length;
+    if (count === 1) return [
+      t('交点は' + coord(data.crossing) + 'です。送った絵と比べ、その板が本当に違うか調べましょう。',
+        'The arrows meet at ' + coord(data.crossing) + '. Compare the two pictures. Did that dot change?'), retry];
+    return [count ? t('今は交点が' + count + 'カ所あります。矢印だけでは直す場所を選べません。','There are ' + count + ' intersections. The arrows alone cannot tell you which dot to fix.') :
+      t('今は矢印が一方向だけに出ていて、交点がありません。','Only one direction has arrows. There is no intersection.'), retry];
+  }
+
+  function lesson(data) {
+    const {guide, edit, history} = state;
+    const {same, changed, pass} = data;
+    const pristine = !history.length;
+    const five = changed.join() === corners.join();
+    let prompt, text, hint = '', next = '', command = 'next';
+    const last = t('最初から試す','Start over');
+    const assist = guide ? guideOn() : t('ヒントを見る','Show hint');
+    const success = goalReached(data);
+    const more = $('further');
+    $('explore').hidden = mode !== 1 && mode !== 3;
+    $('textJump').hidden = mode !== 3;
+    if (!$('explore').hidden) {
+      more.href = (mode === 1 ? 'relay' : 'quiz') + '.html?lang=' + t('ja','en');
+      more.textContent = mode === 1 ? t('2駅で欠けた1枚を復元する ↗','Restore a missing dot between stations ↗') :
+        t('05　確認10問に挑戦する ↗','05　Take the 10-question quiz ↗');
+    }
+    if (mode === 0) {
+      prompt = same ? t('修理できました！ 送った数字は「2」。横と縦の矢印が両方とも消えました。','Fixed! The original number was 2. Both arrows disappeared.') :
+        pristine ? t('丸い板が1枚だけ裏返りました。右と下の矢印が交わるところの板を押してください。','One dot flipped. Press the dot where the two arrows meet.') :
+        t('まだ元の絵に戻っていません。直前の操作を戻して、もう一度試しましょう。','The sign still differs. Undo your last move and try again.');
+      text = same ? t('1枚だけが違うときは、矢印が指す行と列の交点が誤りの場所です。','With exactly one wrong dot, the two arrows pinpoint its location.') :
+        guide ? t('上から3行目、左から2列目のB3です。紺色の板を押すと黄色に変わります。','Find B3, the middle dot in the third row. Press it to turn it yellow.') :
+        t('右の矢印は横の1行、下の矢印は縦の1列を指します。','An arrow on the right marks a row. One at the bottom marks a column.');
+      if (same) next = t('次へ　検査のしくみ →','Next · Parity check →');
+      else if (pristine) { next = assist; command = 'guide'; }
+      else { next = last; command = 'reset'; }
+    } else if (mode === 1) {
+      prompt = t('白い点線の板を1枚選び、どの矢印が消えるか、または現れるかを予想してから押しましょう。','Choose a dot with a dashed ring. Predict which arrows will disappear or appear, then flip it.');
+      text = guide ? '' :
+        t('黄色は1、紺色は0です。⊕ はXOR（エックスオア）の記号です。2つの値が同じなら0、違えば1。左から順に計算します。','Yellow is 1 and navy is 0. The symbol ⊕ means XOR. Two equal bits give 0 and two different bits give 1. Work from left to right.');
+      hint = guide ? t('計算を閉じる','Hide XOR') : t('XOR（⊕）の計算','How XOR (⊕) works');
+      next = t('次へ　2から5へ →','Next · 2 to 5 →');
+    } else if (mode === 2) {
+      prompt = five ? t('2番線が5番線に変わりました。絵が違っても、検査は合格です。','The sign reads 5, yet every arrow has disappeared.') :
+        t('白い点線で囲んだ板を押して、2行目と4行目の両端を裏返してください。','Flip the left and right ends of rows 2 and 4. Press the dots with dashed rings.');
+      text = five ? t('どの行と列でも、変わった板は0枚か2枚です。偶数・奇数は変わらないので、検査だけでは「2」と「5」を区別できません。','Each row and column changed in either zero or two places. Their parity stayed the same. This check cannot tell 2 from 5.') :
+        t('点線が残っている板はあと' + cells.filter(i => changed.includes(i) !== corners.includes(i)).length + '枚です。最後の1枚を押すと、矢印はどうなるでしょう？','Finish the outlined dots. What will happen to the arrows when you flip the last one?');
+      if (five) next = t('次へ　修理の落とし穴 →','Next · Repair trap →');
+      else { next = t('残りを裏返す','Flip remaining dots'); command = 'finish'; }
+    } else if (mode === 3) {
+      [prompt,text] = trapAdvice(data,guide);
+      if (pass && !same) { next = t('自由実験に進む →','Draw your own →'); command = 'next'; }
+      else if (changed.join() === corners.slice(0,3).join()) { next = assist; command = 'guide'; }
+      else { next = last; command = 'reset'; }
+    } else {
+      if (edit) {
+        prompt = t('数字を選ぶか、空白から好きな形を作ってください。','Choose a digit or start with a blank sign.');
+        text = '';
+      } else {
+        [prompt,text] = sandboxAdvice(data);
+        hint = success ? t('原理解説へ','How it works') : assist;
+      }
+      next = edit ? t('この絵を送る →','Send this sign →') : t('元の絵を編集','Edit original');
+      command = edit ? 'send' : 'edit';
+    }
+    put('extraHint',mode === 4 && !edit && guide && !success ?
+      t('ヒント　好きな長方形を決め、その四隅の板だけを裏返しましょう。','Hint: Pick a rectangle and flip only its four corners.') : '');
+    $('hint').dataset.cmd = success ? 'theory' : 'guide';
+    const complete = mode === 0 && same || mode === 2 && five || mode === 3 && pass && !same || success;
+    put('toResults', edit ? t('下絵・送信へ ↓','Draw & send ↓') :
+      mode === 1 ? t('計算を見る ↓','See calculation ↓') :
+      complete && mode !== 4 ? t('答え合わせ・次へ ↓','Results & next ↓') : t('判定を見る ↓','See results ↓'));
+    put('prompt',prompt);
+    put('explain',text);
+    put('hint',hint);
+    $('hint').hidden = !hint;
+    put('action',next);
+    $('action').dataset.cmd = command;
+  }
+
+  function render() {
+    $('lesson').value = String(mode);
+    nav.forEach((node,i) => node.setAttribute('aria-pressed',String(i === mode)));
+    $('exercise').hidden = mode === 5;
+    $('theory').hidden = mode !== 5;
+    // Keep a single disclosure and its open state across all six activities.
+    const host = mode === 5 ? $('theory') : ticket;
+    if ($('specs').parentElement !== host) host.append($('specs'));
+    if (mode === 5) {
+      $('hint').hidden = true;
+      put('action', t('実験1に戻る','Back to experiment 1'));
+      $('action').dataset.cmd = 'first';
+      return;
+    }
+    const data = P.compare(state.sent,state.shown);
+    $('step').closest('.task').dataset.mode = mode;
+    $('step').replaceChildren();
+    if (mode < 4) {
+      append($('step'),'span','prefix',t('実験 ','STEP '));
+      $('step').append('0' + (mode+1) + ' / 05');
+    } else put('step',t('自由実験','SANDBOX'));
+    const keep = mode === 4 && !state.edit;
+    $('reset').classList.toggle('keep',keep);
+    $('reset').querySelector('span').textContent = keep ? t('送った絵に戻す','Restore sent sign') : t('やり直す','Restart');
+    put('title',titles()[mode]);
+    const inspection = mode === 1 ? inspect() : [];
+    const marked = mode === 2 ? cells.filter(i => data.changed.includes(i) !== corners.includes(i)) :
+      state.guide && [0,3].includes(mode) && data.crossing !== null ? [data.crossing] : [];
+    controls.forEach((btn,i) => {
+      const bit = state.shown[i];
+      btn.setAttribute('aria-pressed', String(!!bit));
+      btn.setAttribute('aria-label', coord(i) + t(bit ? ' 黄色' : ' 紺色', bit ? ' yellow' : ' navy') +
+        (marked.includes(i) ? t('、点線',' outlined') : ''));
+      btn.classList.toggle('track',inspection.includes(i));
+      btn.classList.toggle('target',marked.includes(i) || inspection.includes(i));
+      btn.lastChild.textContent = inspection.includes(i) ? String(bit) : '';
+    });
+    indicators(data);
+    lesson(data);
+    $('undo').disabled = !state.history.length;
+  }
+  function change(indices) {
+    if (!indices.length) return;
+    if (state.history.length >= 200) state.history.shift();
+    state.history.push({shown:state.shown,preset:state.preset});
+    state.shown = P.flip(state.shown,indices);
+    if (state.edit) state.preset = 'custom';
+    if (mode === 0 || mode === 3) state.guide = false;
+    tap(indices.length);
+    render();
+  }
+  function choose(i, fromAction = false) {
+    mode = i;
+    state = states[i];
+    render();
+    if (fromAction) {
+      const title = i === 5 ? $('theory-copy').firstElementChild : $('title');
+      title.tabIndex = -1;
+      title.focus({preventScroll:true});
+      if ($('lesson').getClientRects().length) $('lesson').scrollIntoView({block:'start'}); else title.scrollIntoView({block:'nearest'});
+    }
+  }
+  function returnToBoard() {
+    $('title').tabIndex = -1;
+    $('title').focus({preventScroll:true});
+    $('exercise').scrollIntoView({block:'start'});
+  }
+  function reset() {
+    if (mode === 4 && !state.edit) {
+      state.shown = state.sent.slice();
+      state.history = [];
+      state.guide = false;
+      render();
+      returnToBoard();
+      return;
+    }
+    states[mode] = initial(mode);
+    choose(mode);
+  }
+  function send(edit) {
+    if (edit) state.shown = state.sent.slice();
+    else state.sent = state.shown.slice();
+    state.history = [];
+    state.edit = edit;
+    state.guide = false;
+    render();
+    returnToBoard();
+  }
+  function hint() {
+    state.guide = !state.guide;
+    render();
+  }
+  $('action').addEventListener('click',() => {
+    switch ($('action').dataset.cmd) {
+      case 'first': choose(0,true); break;
+      case 'next': choose(mode + 1,true); break;
+      case 'guide': hint(); break;
+      case 'reset': reset(); break;
+      case 'finish': change(P.compare(state.shown,P.digit(5)).changed); break;
+      case 'send': send(false); break;
+      case 'edit': send(true); break;
+    }
+  });
+  $('hint').addEventListener('click',() => {
+    if ($('hint').dataset.cmd === 'theory') choose(5,true);
+    else {
+      hint();
+      if (mode === 1 && state.guide) $('xorDetail').scrollIntoView({block:'nearest'});
+    }
+  });
+  function showTextLesson() {
+    choose(5);
+    const title = $('text-parity');
+    title.tabIndex = -1;
+    title.focus({preventScroll:true});
+    title.scrollIntoView({block:'start'});
+  }
+  $('textJump').addEventListener('click',showTextLesson);
+  $('lesson').addEventListener('change',e => choose(Number(e.target.value)));
+  $('reset').addEventListener('click',reset);
+  function undo(inModel = false) {
+    if (!state.history.length) return;
+    const prev = state.history.pop();
+    const changes = P.compare(prev.shown,state.shown).changed;
+    Object.assign(state,prev);
+    tap(changes.length);
+    render();
+    if (!inModel && $('undo').disabled) controls[changes[0] ?? 0].focus({preventScroll:true});
+  }
+  $('undo').addEventListener('click',() => undo());
+  $('line').addEventListener('change',e => { state.axis = e.target.value; render(); });
+  $('digit').addEventListener('change',e => {
+    const preset = e.target.value;
+    if (preset === 'custom') return;
+    const picture = preset === 'blank' ? blank() : P.digit(Number(preset));
+    change(P.compare(state.shown, picture).changed);
+    state.preset = preset;
+    render();
+  });
+  $('lang').addEventListener('click',() => {
+    ja = !ja;
+    remember('lang',t('ja','en'));
+    localize();
+    render();
+  });
+  $('sound').addEventListener('click', () => {
+    sound = !sound;
+    if (sound) tap();
+    else if (audio) audio.suspend().catch(() => {});
+    remember('click',sound ? 'on' : 'off');
+    audioLabel();
+  });
+
+  const {messages, byteChecks} = globalThis.TextParity;
+  let example = 0;
+  function byteFigure(notes) {
+    const figure = append(notes,'figure','byte-figure');
+    const label = append(figure,'label');
+    append(label,'span','',t('表で見る','Show'));
+    const pick = append(label,'select');
+    const stages = [t('送信時','Sent'),t('受信時','Received'),t('別の送信例','Also possible')];
+    stages.forEach((stage,i) => pick.add(new Option(stage + ' · ' + messages[i],String(i))));
+    pick.value = String(example);
+    const table = append(figure,'table');
+    const note = append(figure,'figcaption');
+    note.setAttribute('role','status');
+    const sent = byteChecks(messages[0]);
+    function draw() {
+      const message = messages[example];
+      const {bits,horizontal,vertical} = byteChecks(message);
+      table.replaceChildren();
+      append(table,'caption','',[
+        t('右端は行のパリティ、下端は列のパリティです。','The right edge shows row parity. The bottom shows column parity.'),
+        t('右端と下端は受信側で計算し直した値です。','The right and bottom edges show the receiver’s calculations.'),
+        t('点線の枠は送信例「02」との違いです。受信した「03」との違いは表の下で比べます。',
+          'Outlines show differences from “02”. Compare with the received “03” below the table.')
+      ][example]);
+      const head = table.createTHead().insertRow();
+      const body = table.createTBody();
+      const bottom = table.createTFoot().insertRow();
+      function heading(row, title) {
+        const th = append(row,'th','',title);
+        th.scope = row === head ? 'col' : 'row';
+      }
+      heading(head,t('文字','Char'));
+      for (let c=1;c<=8;c++) heading(head,String(c));
+      heading(head,t('横','Row'));
+      bits.forEach((byte,r) => {
+        const row = body.insertRow();
+        heading(row, (r+1) + '　' + (message[r] === ' ' ? t('空','SP') : message[r]));
+        [...byte].forEach((bit,c) => {
+          const cell = append(row,'td',bit === '1' ? 'one' : '',bit);
+          if (bit !== sent.bits[r][c]) cell.classList.add('flipped');
+        });
+        append(row,'td',horizontal[r] !== sent.horizontal[r] ? 'mismatch' : '',String(horizontal[r]));
+      });
+      heading(bottom,t('縦','Col'));
+      vertical.forEach((value,c) => append(bottom,'td',value !== sent.vertical[c] ? 'mismatch' : '',String(value)));
+      append(bottom,'td','','—');
+      note.replaceChildren();
+      if (example === 1) {
+        append(note,'strong','mismatch',t('8行目と8列目　届いた記録 1 ≠ 再計算 0','Row 8 and column 8 · Received 1 ≠ Recalculated 0'));
+      }
+      note.append([
+        t('6行目の「空」は半角スペースです。8行目も8列目も1が3個なので、どちらの検査ビットも1です。',
+          'SP in row 6 is a space. Row 8 and column 8 each have three ones, so both check bits are 1.'),
+        t('「02」と比べ、本文の最後のビットが0から1に変わっています。8行目も8列目も1が4個です。',
+          'Compared with “02”, the last data bit changed from 0 to 1. Row 8 and column 8 each have four ones.'),
+        t('枠の4ビットは長方形の四隅にあります。各行と各列で変わるのは0ビットか2ビットなので、検査結果は「TRACK 02」と同じです。',
+          'The four outlined bits form a rectangle. Each row and column changes in zero or two places, so every check still matches TRACK 02.')
+      ][example]);
+      if (example !== 0) {
+        const compare = append(note,'div','byte-compare');
+        append(compare,'div','legend',t('末尾2文字の比較。下線は届いた「03」と違うビットです。',
+          'Last two characters. Underlined bits differ from the received “03”.'));
+        const received = byteChecks(messages[1]).bits;
+        for (const index of [1,0,2]) {
+          const rowBits = byteChecks(messages[index]).bits;
+          const line = append(compare,'div','compare-line');
+          append(line,'b','',messages[index].slice(-2));
+          let flips = 0;
+          for (const r of [6,7]) {
+            const byte = append(line,'span');
+            for (const [c,bit] of [...rowBits[r]].entries()) {
+              if (bit === received[r][c]) byte.append(bit);
+              else { append(byte,'mark','',bit); flips++; }
+            }
+          }
+          append(line,'b','changes',flips ? t(flips+'ビット差',flips===1?'1 flip':flips+' flips') : t('受信','Received'));
+        }
+      }
+    }
+    pick.addEventListener('change',() => { example = Number(pick.value); draw(); });
+    draw();
+  }
+
+  function textParity(notes,text) {
+    const title = text('h3','5　発展解説　「2番線」を文字で送るには？','5　Going further · Sending a track number as text');
+    title.id = 'text-parity';
+    text('p','ここまでは、発車標の「2」を15枚の板の色で表しました。今度は「2番線」を「TRACK 02」という文字列で送りましょう。実験と同じ検査を文字にも使えるように、送り手と受け手で次のルールを決めます。',
+      'Our sign drew a 2 with 15 dots. Now imagine sending the text “TRACK 02” instead. The two stations agree on a format so they can use the same parity checks on text.');
+    text('h4','文字を8行×8列のビットに並べる','Arrange the text in eight rows of eight bits');
+    text('p','ASCIIは1文字を7ビットで表します。ここでは先頭に0を付け、1文字に1バイト（8ビット）を使います。たとえば文字「2」のASCIIコードは10進数の50で、8ビットで書くと00110010です。',
+      'ASCII uses seven bits per character. Here we put a zero in front to make one byte (eight bits). The ASCII code for the character “2” is decimal 50, or 00110010 in one byte.');
+    text('p','「02」の2文字なら2行×8列で16ビットです。「TRACK 02」は空白を含めて8文字なので、1文字ずつ上から並べると8行×8列の64ビットになります。各行の左が最上位ビットです。',
+      'The two characters “02” fill two rows of eight bits, or 16 bits. “TRACK 02” has eight characters including the space. Write one byte per row from the top, with the most significant bit on the left. That gives 64 data bits.');
+    text('h4','行と列に1ビットずつ、検査用の記録を付ける','Add one check bit per row and per column');
+    text('p','「02」なら2行と8列で検査用に10ビット。本文と合わせて16＋10＝26ビットです。「TRACK 02」なら8行と8列で検査用に16ビット。本文と合わせて64＋16＝80ビットです。',
+      'For “02”, two rows and eight columns need 10 check bits, giving 16 + 10 = 26 bits in all. For “TRACK 02”, eight rows and eight columns need 16 check bits, giving 64 + 16 = 80 bits.');
+    text('p','各行と各列で1を数え、偶数なら0、奇数なら1を記録します。これが行ごとの水平パリティと、列ごとの垂直パリティです。表を「送信時」から「受信時」に切り替えて、どの行と列が変わるか見てみましょう。',
+      'Count the ones in each row and column. Record 0 for even and 1 for odd. The rows give horizontal parity and the columns give vertical parity. Switch from “Sent” to “Received” to see which row and column change.');
+    byteFigure(notes);
+    text('p','本文64ビットは1行目から順に、各行を左から右へ読みます。続けて、行の記録8ビット（11010101）を上から順に、列の記録8ビット（01101101）を左から順に付けます。右下の「—」にはビットを置きません。送るのは合計80ビットです。',
+      'Read the 64 data bits left to right, one row at a time from the top. Append the eight row bits (11010101) from top to bottom, then the eight column bits (01101101) from left to right. The dash in the corner adds no bit. We send 80 bits in all.');
+    text('h4','「TRACK 03」と届いたら、どこを直す？','If “TRACK 03” arrives, which bit should change?');
+    text('p','受け手は先頭の64ビットを同じ8行×8列に戻し、行と列のパリティを計算し直して、残りの16ビットと比べます。最後の文字が「3」（00110011）になると、8行目も8列目も1が4個になります。計算結果は0で、届いた記録の1と食い違います。',
+      'The receiver rebuilds the grid from the first 64 bits, recomputes the checks and compares them with the last 16 bits. With a final “3” (00110011), row 8 and column 8 each have four ones. Both now give 0, while the received checks say 1.');
+    text('p','検査用の16ビットが正しく届き、本文の誤りが1ビットだけとわかっていれば、8行目と8列目の交点を1から0に戻せます。再び検査するとすべて一致し、「TRACK 02」に戻ります。',
+      'If the 16 check bits arrived intact and we know exactly one data bit flipped, change the bit at row 8, column 8 from 1 back to 0. All checks now match and the text reads “TRACK 02” again.');
+    text('p','誤りの数がわからないときは、交点を直してよいとは限りません。表の「別の送信例」を見ると、「TRACK 31」も「TRACK 02」と同じ検査結果です。「31」のうち「3」の2ビットと「1」の1ビットが変わると、「03」と届きます。ここで「02」に直すと、検査には合格しても番線を間違えます。実験4と同じ落とし穴です。',
+      'What if we do not know how many bits flipped? Choose “Also possible”. “TRACK 31” has the same check bits as “TRACK 02”. Two flips can change “3” to “0” and one flip can change “1” to “3”. The receiver sees “03” again. Changing it to “02” would pass every check and still give the wrong track, just as in step 4.');
+    text('h4','インターネットでも同じ方法を使う？','Does the Internet use this format?');
+    text('p','8行×8列に並べて80ビットを送るのは、この教材で決めたルールです。文字の表し方は文字符号化方式によって変わります。たとえばUTF-8では「2」は1バイト、「駅」は3バイトです。',
+      'The 80-bit format is a teaching example. The encoding determines how many bytes a character uses. In UTF-8, “2” takes one byte and “駅” takes three.');
+    text('p','インターネットで使われる通信方式の1つにTCPがあります。TCPでは、受け手がチェックサムという検査値で誤りを検出し、検査に失敗したデータを破棄します。送り手は届いたことを確認できなかったデータを再送します。',
+      'TCP is one protocol used on the Internet. The receiver discards segments that fail a checksum test. The sender retransmits data that remains unacknowledged.');
+  }
+
+  function theory() {
+    const notes = $('theory-copy');
+    notes.replaceChildren();
+    const text = (tag, jp, en) => append(notes,tag,'',t(jp,en));
+    text('h2','発車標は何を調べている？','What does the station sign check?');
+    const jump = text('button','発展解説へ　「2番線」を文字で送るには？ ↓','Jump to sending a track number as text ↓');
+    jump.type = 'button';
+    jump.className = 'jump';
+    jump.addEventListener('click',showTextLesson);
+    text('p','送り手は、黄色い板の枚数が偶数か奇数かを、5行と3列のそれぞれで記録します。受け手も同じように数え直し、記録と違うところに矢印をつけます。',
+      'The sender records whether each of the five rows and three columns has an even or odd number of yellow dots. The receiver counts again. Each mismatch lights an arrow.');
+    text('h3','1　パリティは偶数・奇数のこと','1　Parity means even or odd');
+    text('p','黄色を1、紺色を0とします。黄色が偶数枚なら検査用の数字は0、奇数枚なら1です。この1桁をパリティビットといいます。0枚も偶数です。',
+      'Yellow is 1 and navy is 0. Store a single parity bit for each line. It is 0 for an even number of yellow dots and 1 for an odd number. Zero counts as even.');
+    text('p','この数字はXOR（排他的論理和）で計算できます。2つの値が同じなら0、違えば1です。たとえば黄色が3枚なら、1 ⊕ 1 ⊕ 1 ＝ 0 ⊕ 1 ＝ 1 です。',
+      'Use XOR (exclusive OR) to compute parity. Equal bits give 0 and different bits give 1. For three yellow dots, 1 ⊕ 1 ⊕ 1 = 0 ⊕ 1 = 1.');
+    text('p','変更前と変更後で、同じ位置どうしのXORを計算すると、変わった位置だけが1になります。たとえば110と011なら結果は101です。両端が変わっても、黄色はどちらも2枚で、行のパリティは0のままです。',
+      'Apply XOR to matching positions before and after a change. For 110 and 011 you get 101. Both ends changed, but both rows still have two yellow dots and parity 0.');
+    text('h3','2　誤りに気づくことと、直すこと','2　Detecting and correcting errors');
+    text('p','違う行や列があるとわかるのが誤り検出です。裏返った板が1枚だけとわかっていれば、矢印の交点を裏返して元に戻せます。これが誤り訂正です。',
+      'Finding a mismatch is error detection. If exactly one dot flipped, undoing the flip at the intersection restores the original. That is error correction.');
+    text('h3','3　検査に合格しても絵が違う理由','3　Why a different sign can pass');
+    text('p','長方形の四隅を裏返すと、関係する行と列では2枚ずつが変わります。黄色い板が2枚増えても、2枚減っても、1枚ずつ入れ替わっても、偶奇は変わりません。',
+      'Flip the four corners of a rectangle. Each affected line changes twice. Adding two yellow dots, removing two, or swapping one for another all preserve parity.');
+    text('p','この実験では答え合わせのために元の絵も残しています。検査用の8ビットしか残っていなければ、「2」と「5」のどちらを送ったかは決められません。',
+      'This lesson keeps the original image separately so you can check your answer. The eight parity bits alone cannot tell which of 2 or 5 was sent.');
+    text('h3','4　水平・垂直パリティで復元できない場合','4　When row and column parity cannot recover an image');
+    text('p','今度は、板の色が届かず、欠けた場所だけがわかる場合です。4枚が欠けた2つの例を比べます。水平パリティは行ごと、垂直パリティは列ごとの記録です。',
+      'Now a missing value has a known location. Compare two patterns with four missing dots each. The checks record parity for each row and column.');
+    function activityLink(page,jp,en) {
+      const link = text('a',jp,en);
+      link.href = page + '.html?lang=' + t('ja','en');
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    activityLink('relay','2駅で欠けた1枚を復元する ↗','Restore one missing dot between stations ↗');
+    activityLink('recovery','欠けた絵の復元を試す ↗','Try recovering a sign with missing dots ↗');
+    textParity(notes,text);
+    activityLink('quiz','05　確認10問に挑戦する ↗','05　Take the 10-question quiz ↗');
+  }
+  finishStationFrame($('surface'));
+  localize();
+  if (location.hash === '#text-parity') {
+    choose(5);
+    $('text-parity').scrollIntoView({block:'start'});
+  } else render();
+  installSignViewer({
+    t, coord,
+    snapshot: () => {
+      const check = P.compare(state.sent, state.shown);
+      return {bits: state.shown, edit: state.edit, mode, history: state.history,
+        check, success: goalReached(check), mismatch: describeMismatch(check.rows,check.cols), note: $('quick').textContent, ja};
+    },
+    flip: i => change([i]),
+    undo: () => undo(true)
+  });
+})();

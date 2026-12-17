@@ -1,0 +1,65 @@
+.wrap{max-width:59rem}
+.bar{justify-content:space-between;border-bottom:1px solid var(--edge)}
+.brand{font:700 1.12rem Georgia,serif;letter-spacing:0}
+h1{font-size:clamp(1.2rem,4.6vw,1.75rem);line-height:1.25;margin:.8rem 0 .35rem}
+h2{font-size:1.22rem}
+#intro,details p{color:var(--mute);font-size:.96rem}
+.navigation{display:flex;gap:.25rem 1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:.75rem 0}
+.navigation label{flex:1 1 19rem;min-width:0;display:flex;gap:.6rem;align-items:center;font-weight:700}
+#oneBit,#oneBitAfter{min-height:44px;display:inline-flex;align-items:center;font-weight:700;font-size:.94rem}
+#oneBitAfter{justify-content:center}
+#example{flex:1;max-width:27rem;font-size:1rem;padding-inline:.4rem}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
+.case{width:min(100%,20rem);margin:auto;--tile:clamp(1.65rem,7.8vw,2.15rem);padding:.6rem .5rem .75rem}
+#caption{font-size:1.05rem}
+.grille span{font-size:.75rem}
+#received{display:grid;grid-template-columns:repeat(5,var(--tile));justify-content:center;align-items:center;justify-items:center;color:#fff4d3;font:bold .91rem/1 Consolas,monospace;gap:2px;margin-bottom:.6rem}
+#received .dot{width:var(--tile);height:var(--tile);min-width:0;min-height:0;cursor:default;pointer-events:none}
+#received .rotor{display:grid;place-items:center;font-size:1rem;background:#20313c;color:white;border:1px solid #61747b;box-shadow:inset 1px 1px 2px #fff4,inset 0 -2px 2px #0004}
+#received .yellow{background:linear-gradient(145deg,#ffea92,#ffc831);color:#152526;border-color:#ffd55e}
+#received .missing{border:1px dashed #ffe2a3;background:#9b3511}
+#received .focus{outline:2px solid #fc9051;outline-offset:-1px}
+#received .target-bit{outline:2px dashed #fff4d3;outline-offset:-1px}
+#received .check{padding:.18rem .27rem;background:#ffedc9;color:#172d34;border-radius:3px}
+.work .ticket{grid-area:auto}
+.ticket{gap:.56rem;padding:.85rem}
+#stamp{font-size:.9rem;font-weight:bold;color:var(--rust)}
+#info{display:grid;gap:.4rem}
+#info > :empty{display:none}
+#finding{color:var(--teal)}
+#why{color:var(--text)}
+#math{font-weight:bold;background:var(--mist);color:var(--teal);padding:.45rem;border-radius:.35rem;text-align:center}
+#options{gap:.45rem;margin:.2rem 0;font-size:.84rem;font-weight:bold}
+#options .mini{width:5.25rem;height:7.95rem;gap:.29rem;padding:.62rem .72rem;margin:.35rem auto}
+#options .diff{border-radius:2px;outline:2px solid #ff9959;outline-offset:1px;box-shadow:0 0 0 1px #051117}
+#loop{display:none;width:min(100%,13.875rem);height:auto;margin:auto}
+#loop.visible{display:block}
+#loop path{stroke:var(--rust);stroke-width:3;stroke-dasharray:6 4;fill:none}
+#loop rect{stroke:var(--teal);fill:var(--mist);stroke-width:1}
+#loop text{stroke:none;fill:var(--text);font:bold 16px Consolas,monospace;text-anchor:middle}
+#guesses,#colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.48rem}
+#colors button::before{content:"";flex:none;width:1rem;height:1rem;border:1px solid var(--mute);border-radius:50%;background:#20313c}
+#colors #yellow::before{background:#ffda55;border-color:#966310}
+#finding.incorrect{color:var(--alert)}
+#received,#question,#colors,#advance{scroll-margin-block:.5rem}
+button{line-height:1.35;padding:.55rem .4rem}
+summary{min-height:44px;cursor:pointer;color:var(--teal);font-weight:bold;padding:.63rem 0}
+details{margin:1rem 0 2rem;border-block:1px solid var(--edge)}
+details p{margin-bottom:.75rem}
+@media(max-height:40rem) and (max-width:26rem){
+  .ticket{gap:.34rem}
+  #info{gap:.3rem}
+  #options{margin:0}
+  #loop.visible{width:12rem}
+  #options .mini{height:6.9rem;width:4.72rem;gap:.24rem}
+}
+@media(min-width:48rem){
+  .work{grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:1.35rem}
+  .case{margin:0;max-width:100%;width:100%;padding:1.3rem .6rem;--tile:clamp(2.55rem,5vw,3.2rem)}
+  #received{margin:1rem 0;font-size:1.08rem}
+  #received .rotor{font-size:1.18rem}
+  #caption{font-size:1.25rem}
+  .ticket{padding:1.2rem;gap:.85rem}
+  h2{font-size:1.38rem}
+}
+@media(forced-colors:active){#received,.mini{forced-color-adjust:none}}

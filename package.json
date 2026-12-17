@@ -1,0 +1,13 @@
+{
+  "name": "hlo-parity-station",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Explore parity checks, bit flips and missing data with a three-dimensional railway sign.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.cjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}
