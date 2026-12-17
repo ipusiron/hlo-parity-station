@@ -78,11 +78,12 @@ const stationView = (() => {
   const nav = labels().map((_, i) => {
     const button = append($('modes'), 'button');
     button.type = 'button';
-    button.addEventListener('click', () => choose(i));
+    button.dataset.step = String(i);
     return button;
   });
   const quiz = document.createElement('a');
-  nav[3].after(quiz);
+  const relay = document.createElement('a');
+  nav[3].after(relay, quiz);
   const controls = cells.map(i => {
     const btn = append($('dots'), 'button', 'dot');
     btn.type = 'button';
@@ -103,7 +104,7 @@ const stationView = (() => {
   const lamps = (id, count) => Array.from({length:count}, () => append($(id),'i','mark'));
   const rows = lamps('rows',5), cols = lamps('cols',3);
 
-  const japaneseIntro = $('intro').textContent;
+  const japaneseIntro = Array.from($('intro').children);
   const ticket = $('specs').parentElement;
   $('spec-title').addEventListener('click', () => {
     const expand = $('rules').hidden;
@@ -139,25 +140,24 @@ const stationView = (() => {
     $('spec-title').hidden = false;
   }
 
-  function localize() {
+  function localizeHeader() {
     const lang = t('ja','en');
-    document.documentElement.lang = lang;
-    document.title = 'HLO Parity Station | ' + t('発車標で学ぶ誤り検出', 'Find errors on a station sign');
     $('home').href = 'https://hackinglab.online/?lang=' + lang;
     $('previous').href = 'https://ipusiron.github.io/hlo-cipher-mill/?lang=' + lang;
     $('lang').lang = t('en','ja');
     put('lang',t('EN','日本語'));
-    put('intro', t(japaneseIntro, 'Spot transmission errors and see which ones you can fix.'));
+    if (ja) $('intro').replaceChildren(...japaneseIntro);
+    else put('intro', 'Use a departure board to see which errors you can fix.');
     put('choose',t('実験を選ぶ','Activity'));
     $('lesson').setAttribute('aria-label',$('choose').textContent);
-    $('stations').href = 'relay.html?lang=' + lang;
-    put('stations',t('2駅で通信実験 →','Two stations →'));
-    put('textJump',t('「2番線」を文字で送ると？ →','Send a track number as text →'));
-    quiz.href = $('quizSmall').href = 'quiz.html?lang=' + lang;
-    quiz.replaceChildren();
-    append(quiz,'b','','05');
-    append(quiz,'span','',t('確認10問','Quiz'));
-    put('quizSmall',t('05 確認10問','05 Quiz'));
+    const transfer = t('2駅で通信実験','Two stations');
+    const check = t('確認10問','Quiz');
+    for (const [link, name, num, label] of [[relay,'relay','05',transfer],[quiz,'quiz','06',check]]) {
+      link.href = name + '.html?lang=' + lang;
+      link.replaceChildren();
+      append(link,'b','',num);
+      append(link,'span','',label);
+    }
     $('modes').setAttribute('aria-label', $('choose').textContent);
     $('lesson').replaceChildren();
     labels().forEach((label,i) => {
@@ -167,6 +167,30 @@ const stationView = (() => {
       append(nav[i], 'span', '', label);
       $('lesson').add(new Option((num ? num + '  ' : '') + label, String(i)));
     });
+    const menu = $('lesson');
+    menu.add(new Option('05  ' + transfer, 'relay'), 4);
+    menu.add(new Option('06  ' + check, 'quiz'), 5);
+    updateMenu();
+    audioLabel();
+  }
+  function updateMenu() {
+    const isRelay = $('relay') || $('recovery');
+    const current = isRelay ? relay : $('quiz') ? quiz : null;
+    for (const link of [relay, quiz]) {
+      if (link === current) link.setAttribute('aria-current','step');
+      else link.removeAttribute('aria-current');
+    }
+    $('lesson').value = isRelay ? 'relay' : current ? 'quiz' : String(mode);
+    nav.forEach((button,i) => button.setAttribute('aria-pressed',String(!current && i === mode)));
+  }
+  let headerChanged = false;
+  function localize() {
+    const lang = t('ja','en');
+    document.documentElement.lang = lang;
+    document.title = 'HLO Parity Station | ' + t('発車標で学ぶ誤り検出', 'Find errors on a station sign');
+    localizeHeader();
+    headerChanged = false;
+    put('textJump',t('「TRACK 02」を送るには？ →','How can we send “TRACK 02”? →'));
     $('undo').querySelector('span').textContent = t('1手戻す','Undo');
     $('view3d').querySelector('span').textContent = t('立体で見る','3D view');
     put('caption',stationCaptions[lang]);
@@ -352,12 +376,16 @@ const stationView = (() => {
     const assist = guide ? guideOn() : t('ヒントを見る','Show hint');
     const success = goalReached(data);
     const more = $('further');
+    const relayNext = mode === 3 && pass && !same;
+    more.hidden = relayNext;
+    $('drawJump').hidden = !relayNext;
+    put('drawJump',t('自由実験へ →','Draw & test →'));
     $('explore').hidden = mode !== 1 && mode !== 3;
     $('textJump').hidden = mode !== 3;
     if (!$('explore').hidden) {
       more.href = (mode === 1 ? 'relay' : 'quiz') + '.html?lang=' + t('ja','en');
       more.textContent = mode === 1 ? t('2駅で欠けた1枚を復元する →','Restore a missing dot between stations →') :
-        t('05　確認10問に挑戦する →','05　Take the 10-question quiz →');
+        t('06　確認10問に挑戦する →','06　Take the 10-question quiz →');
     }
     if (mode === 0) {
       prompt = same ? t('修理できました！ 送った数字は「2」。横と縦の矢印が両方とも消えました。','Fixed! The original number was 2. Both arrows disappeared.') :
@@ -384,7 +412,7 @@ const stationView = (() => {
       else { next = t('残りを裏返す','Flip remaining dots'); command = 'finish'; }
     } else if (mode === 3) {
       [prompt,text] = trapAdvice(data,guide);
-      if (pass && !same) { next = t('自由実験に進む →','Draw your own →'); command = 'next'; }
+      if (relayNext) { next = t('05 2駅で通信実験へ →','05 Two stations →'); command = 'relay'; }
       else if (changed.join() === corners.slice(0,3).join()) { next = assist; command = 'guide'; }
       else { next = last; command = 'reset'; }
     } else {
@@ -414,8 +442,7 @@ const stationView = (() => {
   }
 
   function render() {
-    $('lesson').value = String(mode);
-    nav.forEach((node,i) => node.setAttribute('aria-pressed',String(i === mode)));
+    updateMenu();
     $('exercise').hidden = mode === 5;
     $('theory').hidden = mode !== 5;
     // Keep a single disclosure and its open state across all six activities.
@@ -432,7 +459,7 @@ const stationView = (() => {
     $('step').replaceChildren();
     if (mode < 4) {
       append($('step'),'span','prefix',t('実験 ','STEP '));
-      $('step').append('0' + (mode+1) + ' / 05');
+      $('step').append('0' + (mode+1) + ' / 06');
     } else put('step',t('自由実験','SANDBOX'));
     const keep = mode === 4 && !state.edit;
     $('reset').classList.toggle('keep',keep);
@@ -509,6 +536,7 @@ const stationView = (() => {
     switch ($('action').dataset.cmd) {
       case 'first': choose(0,true); break;
       case 'next': choose(mode + 1,true); break;
+      case 'relay': $('action').dispatchEvent(new Event('open-relay')); break;
       case 'guide': hint(); break;
       case 'reset': reset(); break;
       case 'finish': change(P.compare(state.shown,P.digit(5)).changed); break;
@@ -530,8 +558,9 @@ const stationView = (() => {
     title.focus({preventScroll:true});
     title.scrollIntoView({block:'start'});
   }
+  $('drawJump').addEventListener('click', () => choose(4, true));
   $('textJump').addEventListener('click',showTextLesson);
-  $('lesson').addEventListener('change',e => choose(Number(e.target.value)));
+
   $('reset').addEventListener('click',reset);
   function undo(inModel = false) {
     if (!state.history.length) return;
@@ -555,6 +584,12 @@ const stationView = (() => {
   $('lang').addEventListener('click',() => {
     ja = !ja;
     remember('lang',t('ja','en'));
+    if ($('quiz') || $('relay') || $('recovery')) {
+      document.documentElement.lang = t('ja','en');
+      headerChanged = true;
+      localizeHeader();
+      return;
+    }
     localize();
     render();
   });
@@ -650,18 +685,27 @@ const stationView = (() => {
   }
 
   function textParity(notes,text) {
-    const title = text('h3','5　発展解説　「2番線」を文字で送るには？','5　Going further · Sending a track number as text');
+    const title = text('h3','5　発展解説　','5　Going further · ');
+    append(title,'span','',t('この発車標で','How can the stations '));
+    append(title,'span','',t('「TRACK 02」を送るには？','send “TRACK 02”?'));
     title.id = 'text-parity';
-    text('p','ここまでは、発車標の「2」を15枚の板の色で表しました。今度は「2番線」を「TRACK 02」という文字列で送りましょう。実験と同じ検査を文字にも使えるように、送り手と受け手で次のルールを決めます。',
-      'Our sign drew a 2 with 15 dots. Now imagine sending the text “TRACK 02” instead. The two stations agree on a format so they can use the same parity checks on text.');
-    text('h4','文字を8行×8列のビットに並べる','Arrange the text in eight rows of eight bits');
-    text('p','ASCIIは1文字を7ビットで表します。ここでは先頭に0を付け、1文字に1バイト（8ビット）を使います。たとえば文字「2」のASCIIコードは10進数の50で、8ビットで書くと00110010です。',
-      'ASCII uses seven bits per character. Here we put a zero in front to make one byte (eight bits). The ASCII code for the character “2” is decimal 50, or 00110010 in one byte.');
-    text('p','「02」の2文字なら2行×8列で16ビットです。「TRACK 02」は空白を含めて8文字なので、1文字ずつ上から並べると8行×8列の64ビットになります。各行の左が最上位ビットです。',
-      'The two characters “02” fill two rows of eight bits, or 16 bits. “TRACK 02” has eight characters including the space. Write one byte per row from the top, with the most significant bit on the left. That gives 64 data bits.');
+    text('p','実験05では、発車標の15枚の板で数字の「2」を描きました。送信駅は、黄色を1、紺色を0として、15枚の板の色を受信駅に伝えました。',
+      'In Step 05, the 15 dots on the departure board formed the shape of a 2. The sending station sent one bit for each dot, 1 for yellow and 0 for navy.');
+    text('p','今度は、同じ2駅の間で「TRACK 02」という文字列を送る方法を考えてみましょう。',
+      'How could the same two stations send the text “TRACK 02”?');
+    text('h4','最後の1文字「2」を送る','Send the last character, “2”');
+    text('p','両方の駅で、文字と番号の対応表を用意します。たとえば、ASCII（アスキー）という文字コードでは、文字「2」の番号は10進数の50です。',
+      'If both stations use the same table of characters and numbers, the sender can send a character by sending its number. In ASCII, the number for the character “2” is 50 in decimal.');
+    text('p','50をASCIIの7ビットで表すと0110010です。ここでは先頭に0を付けて、1文字を8ビット（1バイト）にそろえます。送信駅が00110010を送ると、受信駅は対応表を見て「2」と読み取れます。',
+      'In seven-bit ASCII, 50 is 0110010. For this experiment we add a leading zero so each character takes eight bits (one byte). The receiver reads 00110010 as “2”.');
+    text('h4','「TRACK 02」を8行×8列の表にする','Give each of the eight characters its own row');
+    text('p','「TRACK 02」は空白を含めて8文字です。パリティを計算するために、1文字分の8ビットを1行に書きます。左端が最上位ビットです。下の表で、1行目の「T」、6行目の空白、8行目の「2」を確認してみましょう。',
+      '“TRACK 02” has eight characters including the space. To calculate parity, write the eight bits for each character in a separate row, starting at the top. Row 1 holds “T”, row 6 holds the space and row 8 holds “2”. The most significant bit goes on the left.');
     text('h4','行と列に1ビットずつ、検査用の記録を付ける','Add one check bit per row and per column');
-    text('p','「02」なら2行と8列で検査用に10ビット。本文と合わせて16＋10＝26ビットです。「TRACK 02」なら8行と8列で検査用に16ビット。本文と合わせて64＋16＝80ビットです。',
-      'For “02”, two rows and eight columns need 10 check bits, giving 16 + 10 = 26 bits in all. For “TRACK 02”, eight rows and eight columns need 16 check bits, giving 64 + 16 = 80 bits.');
+    text('p','「TRACK 02」の本文は8行×8列で64ビットです。検査用に各行に1ビットずつ、各列にも1ビットずつ加えます。送るデータは合計で64＋8＋8＝80ビットです。',
+      'The eight rows of eight bits give 64 data bits for “TRACK 02”. Eight row checks and eight column checks add 16 bits, bringing the total to 80 bits.');
+    text('p','もし末尾の「02」だけを送るなら、本文は2行×8列で16ビットです。検査用のビットは2行と8列の分で10ビットなので、合計は26ビットです。',
+      'If we send only the last two characters, “02”, the two rows of eight bits give 16 data bits. Two row checks and eight column checks add 10 bits, for a total of 26 bits.');
     text('p','各行と各列で1を数え、偶数なら0、奇数なら1を記録します。これが行ごとの水平パリティと、列ごとの垂直パリティです。表を「送信時」から「受信時」に切り替えて、どの行と列が変わるか見てみましょう。',
       'Count the ones in each row and column. Record 0 for even and 1 for odd. The rows give horizontal parity and the columns give vertical parity. Switch from “Sent” to “Received” to see which row and column change.');
     byteFigure(notes);
@@ -686,7 +730,7 @@ const stationView = (() => {
     notes.replaceChildren();
     const text = (tag, jp, en) => append(notes,tag,'',t(jp,en));
     text('h2','発車標は何を調べている？','What does the station sign check?');
-    const jump = text('button','発展解説へ　「2番線」を文字で送るには？ ↓','Jump to sending a track number as text ↓');
+    const jump = text('button','発展解説へ　「TRACK 02」を送るには？ ↓','How can we send “TRACK 02”? ↓');
     jump.type = 'button';
     jump.className = 'jump';
     jump.addEventListener('click',showTextLesson);
@@ -717,7 +761,7 @@ const stationView = (() => {
     activityLink('relay','2駅で欠けた1枚を復元する →','Restore one missing dot between stations →');
     activityLink('recovery','欠けた絵の復元を試す →','Try recovering a sign with missing dots →');
     textParity(notes,text);
-    activityLink('quiz','05　確認10問に挑戦する →','05　Take the 10-question quiz →');
+    activityLink('quiz','06　確認10問に挑戦する →','06　Take the 10-question quiz →');
   }
   finishStationFrame($('surface'));
   localize();
@@ -734,8 +778,9 @@ const stationView = (() => {
   });
   return {
     get mode() { return mode; },
+    choose, updateMenu,
     resume(lang, step) {
-      if (ja !== (lang === 'ja')) {
+      if (headerChanged || ja !== (lang === 'ja')) {
         ja = lang === 'ja';
         localize();
         render();

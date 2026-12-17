@@ -9,8 +9,10 @@
     return;
   }
 
-  // Keep live nodes, including canvases and form controls, in memory. Only
-  // the active screen belongs to the document and receives keyboard focus.
+  const modes = document.getElementById('modes');
+  const activity = document.getElementById('activity');
+  // The header, menu and footer stay mounted. Only
+  // the visible experiment and its controls receive keyboard focus.
   const views = {main: {nodes: document.createDocumentFragment(), controller: stationView}};
   const mounts = {relay: mountRelay, recovery: mountRecovery, quiz: mountQuiz};
   for (const name of names) {
@@ -24,7 +26,7 @@
   function useStyles(name) {
     for (const style of styles) {
       const file = style.getAttribute('href');
-      const enabled = file === 'style.css' ? name !== 'relay' : file === name + '.css';
+      const enabled = file === 'style.css' || file === name + '.css';
       if (style.sheet) style.sheet.disabled = !enabled;
     }
   }
@@ -44,6 +46,13 @@
   function returnLabel() {
     const back = document.getElementById('back');
     if (!back) return;
+    const previous = history.state?.previous;
+    if (active === 'quiz' && ['relay','recovery'].includes(previous)) {
+      back.dataset.screen = previous;
+      back.textContent = language() === 'ja' ? '← 実験05に戻る' : '← Back to Step 05';
+      return;
+    }
+    back.dataset.screen = 'main';
     const step = history.state?.originStep;
     if (step === undefined) {
       back.textContent = language() === 'ja' ? '← 本編へ' : '← Main activity';
@@ -64,10 +73,11 @@
       current.top = scrollY;
       current.title = document.title;
       current.controller.pause?.();
-      current.nodes.append(...document.body.childNodes);
+      current.nodes.append(...activity.childNodes);
       active = name;
       useStyles(name);
-      document.body.append(next.nodes);
+      activity.append(next.nodes);
+      stationView.updateMenu();
       if (!next.controller) next.controller = next.mount(language());
       else {
         document.title = next.title;
@@ -75,13 +85,13 @@
       }
     } else if (name === 'main') stationView.resume(language(), step);
     returnLabel();
-    const title = document.querySelector('h1');
+    const title = document.querySelector('#quiz #question, #heading') || document.querySelector('h1');
     title.tabIndex = -1;
     const focus = next.focus;
-    const restore = focus && focus !== document.body && focus.isConnected &&
+    const restore = !(step !== undefined && trigger) && focus && focus !== document.body && focus.isConnected &&
       !focus.disabled && focus.getClientRects().length;
     (restore ? focus : title).focus({preventScroll:true});
-    window.scrollTo(0, next.top || 0);
+    window.scrollTo(0, step !== undefined && trigger ? 0 : (next.top || 0));
   }
 
   // Only navigation information goes into history. Answers and drawings stay
@@ -94,7 +104,8 @@
 
   function go(screen, trigger) {
     const route = history.state;
-    if (route?.previous === screen && names.includes(active) && names.includes(screen)) {
+    const returning = trigger?.matches('#back, #oneBit, #oneBitAfter');
+    if (returning && route?.previous === screen && names.includes(screen)) {
       history.back();
       return;
     }
@@ -115,23 +126,65 @@
     enter(next, trigger);
   }
 
+  function pickStep(step, control) {
+    if (active === 'main') {
+      if (location.hash && step !== 5) {
+        history.replaceState({screen:'main', step, depth:0}, '', path('main'));
+      }
+      stationView.choose(step);
+      return;
+    }
+    const route = {screen:'main', step, depth:0};
+    history.pushState(route, '', path('main'));
+    enter(route, control);
+    control.focus({preventScroll:true});
+  }
+  document.getElementById('action').addEventListener('open-relay', event => go('relay', event.currentTarget));
+  modes.addEventListener('click', event => {
+    const button = event.target.closest('[data-step]');
+    if (button) pickStep(Number(button.dataset.step), button);
+  });
+  document.getElementById('lesson').addEventListener('change',event => {
+    const selected = event.target.value;
+    if (names.includes(selected)) {
+      if (selected !== active) go(selected, event.target);
+    } else pickStep(Number(selected),event.target);
+  });
+  // A tap can arrive in WebKit as a click with a stray keyboard modifier.
+  // Preserve modified mouse clicks and explicit keyboard shortcuts.
+  const modified = e => e.altKey || e.shiftKey || e.metaKey || e.ctrlKey;
+  let tappedLink = null;
+  document.addEventListener('pointerdown', e => {
+    tappedLink = e.pointerType === 'touch' && !modified(e) ? e.target.closest('a[href]') : null;
+  });
+  const clearTap = () => { tappedLink = null; };
+  document.addEventListener('pointercancel', clearTap);
+  document.addEventListener('keydown', clearTap);
   document.addEventListener('click', event => {
-    if (event.defaultPrevented || event.button || event.altKey || event.shiftKey ||
-        event.metaKey || event.ctrlKey) return;
-    if (event.target.closest('#language, #lang')) {
+    const tap = tappedLink;
+    clearTap();
+    if (event.defaultPrevented || event.button) return;
+    const back = event.target.closest('#back');
+    if (back) {
+      go(back.dataset.screen, back);
+      return;
+    }
+    if (event.target.closest('#lang')) {
+      if (active !== 'main') views[active].controller.resume(language());
       returnLabel();
       if (history.state) history.replaceState(history.state, '', path(history.state.screen));
       return;
     }
     const link = event.target.closest('a[href]');
-    if (!link || link.target || link.hasAttribute('download')) return;
+    if (!link || link.target || link.hasAttribute('download') || (modified(event) && tap !== link)) return;
     const dest = new URL(link.href);
     if (dest.origin !== location.origin) return;
-    const screen = link.id === 'back' ? 'main' : link.id === 'textExample' ? 'text-parity' :
+    const screen = link.id === 'textExample' ? 'text-parity' :
       names.find(name => dest.pathname.endsWith('/' + name + '.html'));
     if (screen) {
       event.preventDefault();
-      go(screen, link);
+      if (screen !== active) go(screen, link);
+      else if (screen === 'quiz') document.getElementById('question').focus();
     }
   });
 

@@ -65,21 +65,21 @@ function mountRelay(lang) {
   }
   function draw(){
     document.documentElement.lang=ja?'ja':'en';
-    $('back').href = 'index.html?lang=' + document.documentElement.lang;
     $('moreMissing').href = 'recovery.html?lang=' + document.documentElement.lang;
-    put('moreMissing',t('複数の欠落を試す →','Try several missing bits →'));
-    put('sub',t('通信実験','Transmission lab'));
-    put('language',t('EN','日本語'));$('language').lang=ja?'en':'ja';
+    put('moreMissing',t('4枚が届かなかったら？ →','What if four dots go missing? →'));
+    $('toQuiz').href = 'quiz.html?lang=' + document.documentElement.lang;
+    put('toQuiz',t('06 確認10問へ →','06 Quiz →'));
+
     document.title='HLO Parity Station | '+t('届かなかった1ビット','The missing bit');
     put('heading',t('届かなかった1ビットを復元する','Recover one missing bit'));
-    put('summary',t('送信駅から「2番線」と送ります。途中で板1枚分の情報が欠けても、受信駅で元に戻せるでしょうか。','The sender transmits “Platform 2”. Can the receiver rebuild the sign if one bit goes missing?'));
+    put('summary',t('「2番線」の絵を送ります。今度は、届かなかった場所が「？」でわかります。何色の板が入るでしょうか。','Send the sign for platform 2. This time a ? marks the missing dot. Can you recover its color?'));
     const r=Math.floor(index/3), pos='B'+(r+1), n=r+1;
     const traveling=step===1, quiz=step===2, done=step===3;
     board('sendStation',source,quiz||traveling,false,false);
     board('receiveStation',done?solved:quiz?packet.data:[],false,quiz||done,done);
     train();
     put('way',wide.matches? [t('発車待ち','Ready'),t('送信中','Sending'),t(n+'行目の記録　1（奇数）','Row '+n+' check bit · 1 (odd)'),t('復元完了','Restored')][step] : quiz?pos:'');
-    put('part',[t('01　送信','01　Send'),t('01　送信中','01　Sending'),t('02　受信','02　Receive'),t('03　答え合わせ','03　Verify')][step]);
+    put('part',[t('送信','Send'),t('送信中','Sending'),t('受信','Receive'),t('答え合わせ','Verify')][step]);
     put('question',[
       t('「2」の絵と検査用の記録を送ろう','Send the digit and its check bits'),
       t('列車が情報を運んでいます','The train is carrying the data'),
@@ -95,6 +95,8 @@ function mountRelay(lang) {
     $('formula').hidden=!(quiz||done);$('choices').hidden=!quiz;
     $('action').hidden=quiz;
     $('moreMissing').hidden=!done;
+    $('toQuiz').hidden=!done;
+    $('action').classList.toggle('repeat', done);
     if(quiz||done){
       const row=group(done?solved:packet.data,r);
       if(wrongBit===null){
@@ -110,7 +112,7 @@ function mountRelay(lang) {
     $('zero').querySelector('span').textContent=t('紺色  0','Navy  0');
     $('one').querySelector('span').textContent=t('黄色  1','Yellow  1');
     put('error',wrongBit!==null?t('その色だと黄色が2枚で偶数になります。奇数になる色を選びましょう。','That would make two yellow dots, an even count. Choose a color that gives an odd count.'):'');
-    put('action',done?t('別の1枚で試す →','Try a different dot →'):traveling?t('到着まで進める →','Skip to arrival →'):t('「2」を送る →','Send “2” →'));
+    put('action',done?t('別の1枚で試す','Try a different dot'):traveling?t('到着まで進める →','Skip to arrival →'):t('「2」を送る →','Send “2” →'));
     put('detailsTitle',t('パリティの計算と復元できる条件','Parity and the conditions for recovery'));
     put('numbers',t('検査用の8ビット','The eight check bits'));
     const record = packet?.record ?? Erasures.checks(source);
@@ -128,7 +130,7 @@ function mountRelay(lang) {
   function arrive(){
     cancelAnimationFrame(frame);
     const keep=document.activeElement===$('action');
-    const lesson=$('lesson').getBoundingClientRect();
+    const lesson=$('transfer').getBoundingClientRect();
     progress=1;step=2;draw();
     if(keep)$('zero').focus({preventScroll:true});
     if(lesson.top < innerHeight && lesson.bottom > 0)keepVisible($('choices'));
@@ -161,10 +163,10 @@ function mountRelay(lang) {
     wrongBit=wrong?v:null;
     if(!wrong){solved=result;step=3}
     draw();
-    if(!wrong)$('action').focus({preventScroll:true});
+    if(!wrong)$('toQuiz').focus({preventScroll:true});
     keepVisible($(wrong?'choices':'moreMissing'));
   }
-  $('language').onclick=()=>{ja=!ja;draw()};
+
   $('zero').onclick=()=>answer(0);
   $('one').onclick=()=>answer(1);
   $('action').onclick=()=>{
@@ -179,6 +181,7 @@ function mountRelay(lang) {
     pause() { cancelAnimationFrame(frame); },
     resume(lang) {
       ja=lang==='ja';
+      if (step === 1) cancelAnimationFrame(frame);
       draw();
       if(step===1)runTrain(elapsed);
     }

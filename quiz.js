@@ -246,13 +246,10 @@ const mountQuiz = (() => {
      const n=queue[pos], q=quiz.question(ja);
      const answered=selection!==null;
      document.documentElement.lang=ja?'ja':'en';
-     put('language',t('EN','日本語'));$('language').lang=t('en','ja');
-     put('heading',t('05　確認問題','05　Parity quiz'));
-     $('back').href='index.html?lang='+document.documentElement.lang;
      $('textExample').hidden=!ended;
-     $('textExample').href=$('back').href+'#text-parity';
-     put('textExample',t('発展解説　「2番線」を文字で送る →','Next · Send a track number as text →'));
-     document.title='HLO Parity Station | '+$('heading').textContent;
+     $('textExample').href='index.html?lang='+document.documentElement.lang+'#text-parity';
+     put('textExample',t('発展解説　「TRACK 02」を送るには？ →','Next · How can we send “TRACK 02”? →'));
+     document.title='HLO Parity Station | '+t('06　確認10問','06　Quiz');
      put('counter',ended?t('結果','Result'):(round?t('復習 ','Retry '):t('問 ','Q '))+(pos+1)+' / '+queue.length);
      $('track').replaceChildren();
      for(const [i,j] of queue.entries())make($('track'),'span','',i>pos?'':i===pos&&!answered?'current':missed.includes(j)?'miss':'right');
@@ -266,7 +263,7 @@ const mountQuiz = (() => {
      put('note',t('黄色は1、紺色は0、？は未着。列は左からA・B・C、行は上から1〜5です。検査用の記録は正しく届いています。','Yellow = 1, navy = 0, ? = missing. Columns run A to C from the left and rows 1 to 5 from the top. All check bits are intact.'));
      if(ended){
        showBoard({data:digit(pair(version).a),receipt:stationCaptions[t('ja','en')],marks:[]});
-       put('meta',t('初回の正解　','First attempt　')+initialScore+' / 10');
+       $('counter').append(t('　初回の正解　','　First attempt　')+initialScore+' / 10');
        put('question',missed.length?t('あと'+missed.length+'問を別の例で確認','Revisit '+missed.length+' with new examples'):(round?t('復習を終えました','Review complete'):t('全10問に正解しました','All ten answered correctly')));
        put('guide',missed.length?t('復習する内容　','Topics to revisit　')+missed.map(i=>quiz.question(ja,i).topic).filter((s,i,a)=>a.indexOf(s)===i).join(' · '):t('最後に、矢印が縦と横に1本ずつ出ても、すぐに直せないのはなぜか。1枚と3枚の例を使って、自分の言葉で説明してください。','Why can a repair go wrong even if there is only one arrow in each direction? Explain in your own words, using the one-flip and three-flip examples.'));
        put('next',missed.length?t('間違えた問題を別の例で解く →','Retry missed topics →'):t('別の例で10問に挑戦 →','Try ten more →'));
@@ -280,7 +277,7 @@ const mountQuiz = (() => {
          q.hint=t('4枚目の'+coord(q.fourth)+'を裏返した後の発車標です。','The sign shows the result after flipping '+coord(q.fourth)+' as the fourth dot.');
        }
        showBoard(q);
-       put('meta',q.topic);
+       $('counter').append('　'+q.topic);
        put('question',q.title);
        put('guide',q.hint);
        if(q.rec)showChecks(q.rec);
@@ -306,13 +303,17 @@ const mountQuiz = (() => {
      if(focus){
        const target=answered&&!ended?$('explain'):$('question');
        target.focus({preventScroll:true});
-       if(!ended&&!answered)$('titlebar').scrollIntoView({block:'start'});
-       else if(ended)$('card').scrollIntoView({block:'nearest'});
+       if(ended || !answered){
+         const menu = $('modes').offsetWidth ? $('modes') : $('lesson').parentElement;
+         if ($('quiz').getBoundingClientRect().top < 0 || $('question').getBoundingClientRect().bottom > innerHeight) {
+           menu.scrollIntoView({block:'start'});
+         }
+       }
        else if($('next').getBoundingClientRect().bottom>innerHeight)$('next').scrollIntoView({block:'nearest'});
      }
     }
     $('next').onclick=()=>{quiz.next();render(true)};
-    $('language').onclick=()=>{ja=!ja;render()};
+
     render();
     return {
       resume(lang) {

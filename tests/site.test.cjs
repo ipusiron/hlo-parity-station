@@ -111,3 +111,18 @@ test("The main menu, experiment links and quiz results all stay in this tab", ()
   }
   assert.ok(read("index.html").includes('id="textExample"'));
 });
+
+test("The six steps share one header, activity picker and footer without duplicate live IDs", () => {
+  const html = read("index.html");
+  const base = html.split('<div id="activity">')[0] + html.match(/<footer\b[\s\S]*?<\/footer>/)[0];
+  for (const tag of ["main","header","footer","h1"]) {
+    assert.equal(html.match(new RegExp("<" + tag + "\\b", "g")).length, 1, tag);
+  }
+  for (const id of ["modes", "lesson", "intro", "lang", "sound"]) assert.ok(base.includes('id="' + id + '"'), id);
+  for (const [, name, fragment] of html.matchAll(/<template id="view-(\w+)">([\s\S]*?)<\/template>/g)) {
+    const ids = Array.from((base + fragment).matchAll(/\bid="([^"]+)"/g), m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, name);
+    if (name !== "quiz") assert.match(fragment, /id="toQuiz" href="quiz\.html"/);
+    if (name !== "recovery") assert.match(fragment, /<button type="button" id="back"/);
+  }
+});

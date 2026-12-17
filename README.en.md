@@ -23,12 +23,12 @@ HLO stands for Hacking Lab Online. The model number HLO-138 at the bottom of the
 
 You can also open index.html directly from your local copy.
 Use **EN** or **日本語** at the top right to switch languages.
-On a small screen, choose an experiment from the **Activity** menu.
+The menu below the title lists steps 01 through 06. On a small screen, tap the current activity to open the list.
 
-**Two stations**, **Try several missing bits** and **Quiz** open in the same tab.
-For example, start in experiment 4, send a sign between stations and try several missing bits.
-Choose **Back to Step 04** at the top left to return to the sign as you left it.
-You can resume an experiment or a quiz in this tab until you reload the page.
+After pressing C4 in step 04, choose **05 Two stations**.
+Recover the missing dot and select **06 Quiz**.
+To revisit the sign, choose **Back to Step 05** in the quiz, then **Back to Step 04** in the transmission experiment.
+You can resume an experiment or a quiz in the same tab until you reload the page.
 
 ## 📸 Screenshots
 
@@ -143,9 +143,9 @@ Drag the model or focus it and use the arrow keys to rotate it.
 Tap another dot on the full sign to select it.
 The experiment updates too. You can undo the move in either view.
 
-## 🚦 Use row and column parity to recover missing dots
+## 🚦 05. Two stations
 
-### Send a sign between two stations and recover B3
+### Recover the missing dot at B3
 
 Open [Two stations](https://ipusiron.github.io/hlo-parity-station/relay.html?lang=en) and send a 2.
 In experiment 1, B3 arrived as a navy zero.
@@ -162,9 +162,10 @@ If you pick the wrong color, compare the result of your calculation with the sen
 The correct choice also lets you check column B.
 Select **Try a different dot** to repeat the experiment with B2 missing.
 
-### Why some patterns of four missing dots have a unique solution
+### Step 05 extension. Which patterns of four missing dots have a unique solution?
 
-In **How it works**, open [Try recovering a sign with missing dots](https://ipusiron.github.io/hlo-parity-station/recovery.html?lang=en).
+After recovering one dot, select [What if four dots go missing?](https://ipusiron.github.io/hlo-parity-station/recovery.html?lang=en).
+You can also open this experiment from **Try recovering a sign with missing dots** in **How it works**.
 Horizontal parity checks each row and vertical parity checks each column.
 Find a row or column with one gap and fill it to match its check bit.
 Any picture can be a candidate, including shapes other than digits.
@@ -180,21 +181,30 @@ Any picture can be a candidate, including shapes other than digits.
 For each example in the table with two possible images, one extra bit at a position where the images differ resolves the ambiguity.
 Request that bit again and look for the next row or column with a single gap.
 
-## 🎫 05. Check your understanding
+## 🎫 06. Quiz
 
 [Take the 10-question quiz](https://ipusiron.github.io/hlo-parity-station/quiz.html?lang=en) for feedback after each answer.
-In question 6 on your first attempt, only row 4 and column B have arrows.
+On your first attempt, questions 3 and 4 revisit the two cases from step 05. One dot is missing in the first case and all four corners of a rectangle are missing in the second.
+In question 6, only row 4 and column B have arrows.
 What should you check before pressing B4?
 
 In questions 4 and 10, you can open the two possible digit shapes and compare them with the received dots.
 Review missed questions with different examples while keeping your first score.
 
-## 🚆 Send a track number as text
+## 🚆 How can the stations send “TRACK 02”?
 
-Choose **Received** in the [text example](https://ipusiron.github.io/hlo-parity-station/?lang=en#text-parity). The receiver sees “TRACK 03”.
-Each of the eight ASCII characters, including the space, occupies one byte.
-The 64 bits form an eight-by-eight grid with eight row checks and eight column checks, for 16 check bits in all.
+In step 05, the sender transmitted the colors of 15 dots to show the shape of a 2.
+How could the same two stations send the text “TRACK 02”?
+Follow the “TRACK 02” link in step 04, on the quiz results screen or at the top of **How it works** to open the [text example](https://ipusiron.github.io/hlo-parity-station/?lang=en#text-parity).
 
+Both stations use the same table of characters and numbers.
+In ASCII, the last character, “2”, has the decimal value 50.
+Its seven-bit code is 0110010. We add a leading zero so that each character takes eight bits.
+
+Select **Sent** and find the “T” in row 1, the space in row 6 and the “2” (00110010) in row 8.
+Eight rows of eight bits give 64 data bits. Eight row checks and eight column checks bring the total to 80 bits.
+
+Switch to **Received**. The receiver sees “TRACK 03”.
 Count the underlined bits in the last two characters below the table.
 One bit flip turns “TRACK 02” into “TRACK 03”. Three bit flips turn “TRACK 31” into the same message.
 Both possible originals have identical check bits.
@@ -223,7 +233,7 @@ Applying XOR again with the same key recovers the original text.
 
 Transmission, parity checks and scoring all take place in your browser.
 The app keeps drawings and answers out of network requests and local storage.
-If your browser allows local storage, the sign remembers your language and sound settings on this device.
+If your browser allows local storage, the app saves your language and sound preferences on this device.
 
 ## 🧪 Tests
 

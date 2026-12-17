@@ -121,16 +121,15 @@ function mountRecovery(lang) {
   }
   function draw() {
     document.documentElement.lang = ja ? "ja" : "en";
-    put("lang",t("EN","日本語"));
-    $("lang").lang = t("en","ja");
-    $("back").href = "index.html?lang="+(ja?"ja":"en");
+    $("toQuiz").href = "quiz.html?lang="+(ja?"ja":"en");
+    put("toQuiz", t("06 確認10問へ →","06 Quiz →"));
     for (const id of ["oneBit","oneBitAfter"]) {
       $(id).href = "relay.html?lang="+(ja?"ja":"en");
       put(id,t("← 1枚の通信実験に戻る","← Back to the one-bit experiment"));
     }
     put("heading",t("水平・垂直パリティで復元できる？","Can row and column parity recover the image?"));
     document.title = "HLO Parity Station | " + $("heading").textContent;
-    put("intro",t("「？」は値が届かなかった場所です。ほかの板と、右端の水平パリティ（横）・下端の垂直パリティ（縦）は正しく届きました。",
+    put("missingIntro",t("「？」は値が届かなかった場所です。ほかの板と、右端の水平パリティ（横）・下端の垂直パリティ（縦）は正しく届きました。",
       "Each ? is a missing bit. Other dots, row checks (R) on the right and column checks (C) below arrived intact."));
     put("which",t("欠け方","Pattern"));
     $("example").replaceChildren(...examples.map((p,i) => new Option(t(...p.name), i)));
@@ -261,7 +260,7 @@ function mountRecovery(lang) {
   };
   $("reset").onclick = () => { start(current); reveal($("only")); };
   $("example").onchange = e => start(Number(e.target.value));
-  $("lang").onclick = () => { ja = !ja; draw(); };
+
   finishStationFrame($("surface"));
   start(0);
   return {
