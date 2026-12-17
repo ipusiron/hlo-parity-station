@@ -1,4 +1,4 @@
-(() => {
+function mountRelay(lang) {
   'use strict';
   const $=id=>document.getElementById(id);
   const put=(id,content)=>$(id).textContent=content;
@@ -17,7 +17,7 @@
     return { value: steps[0].value, result: candidates[0] };
   }
 
-  let ja=new URLSearchParams(location.search).get('lang')!=='en';
+  let ja=lang==='ja';
   const t=(jp,en)=>ja?jp:en;
   let step=0, index=7, packet=null, solved=null, wrongBit=null, frame=0, progress=0;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -137,10 +137,16 @@
     wrongBit=null;solved=null;packet=transmit(source,index);step=1;progress=0;
     if(reduce.matches){arrive();return}
     draw();
-    const begin=performance.now();
+    runTrain(0);
+  }
+  let elapsed=0;
+  function runTrain(offset){
+    const begin=performance.now()-offset;
+    elapsed=offset;
     function move(now){
       if(step!==1)return;
-      const t=Math.max(0,Math.min(1,(now-begin)/2200));
+      elapsed=Math.max(0,now-begin);
+      const t=Math.min(1,elapsed/2200);
       progress=t*t*(3-2*t);train();
       board('receiveStation',packet.data.slice(0,Math.floor(15*t)),false,false,false);
       if(t===1||reduce.matches)arrive();
@@ -166,6 +172,15 @@
     if(step===3)index=index===7?4:7;
     start();
   };
-  wide.addEventListener('change',draw);
+  const panel = $('sendStation');
+  wide.addEventListener('change', () => { if(panel.isConnected) draw(); });
   draw();
-})();
+  return {
+    pause() { cancelAnimationFrame(frame); },
+    resume(lang) {
+      ja=lang==='ja';
+      draw();
+      if(step===1)runTrain(elapsed);
+    }
+  };
+}

@@ -1,4 +1,4 @@
-(() => {
+const mountQuiz = (() => {
   'use strict';
   const commonJS = typeof module !== 'undefined' && module.exports;
   const {digit, flip, compare, line} = commonJS ? require('./core.js') : Parity;
@@ -168,147 +168,158 @@
     return;
   }
 
-  const quiz = createQuiz();
-  const $=s=>document.getElementById(s);
-  const put=(id,v)=>$(id).textContent=v;
-  let ja=new URLSearchParams(location.search).get("lang")!=="en";
-  const t=(j,e)=>ja?j:e;
-  const cells=document.querySelector('.dots');
-  finishStationFrame($('surface'));
-  function make(parent,tag,txt,cls=''){
-    const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el;
-  }
-  function showChecks(rec){
-    const box=make($('guide'),'span','','checkdata');
-    const record=(label,bits)=>{
-      const item=make(box,'span',label);
-      make(item,'b',bits);
-    };
-    record(t('行（上から）','Rows (top first)'),rec.rows);
-    if(rec.cols)record(t('列（左から）','Columns (left first)'),rec.cols);
-    make(box,'span',t('黄色が偶数枚なら0、奇数枚なら1。','Yellow dots · 0 for even, 1 for odd.'));
-  }
-  function showBoard(q){
-   const marks=quiz.selection!==null&&q.after?q.after:q.arrows;
-   cells.replaceChildren();
-   const descriptions=[];
-   q.data.forEach((bit,i)=>{
-     const holder=make(cells,'span','',q.marks.includes(i)?'dot changed':'dot');
-     const cls=bit===null?'rotor missing':bit?'rotor yellow':'rotor';
-     make(holder,'i',bit===null?'?':'',cls);
-   });
-   function arrows(selector,count,lit,label){
-     const group=document.querySelector(selector);
-     group.replaceChildren();
-     for(let i=0;i<count;i++){
-       const active=lit?.includes(i);
-       make(group,'i','',active?'mark lit':'mark');
-       if(active)descriptions.push(label(i));
-     }
-   }
-   arrows('.rows',5,marks?.rows,i=>t((i+1)+'行目','row '+(i+1)));
-   arrows('.cols',3,marks?.cols,i=>t('ABC'[i]+'列','column '+'ABC'[i]));
-   put('caption',q.receipt ?? stationCaptions[t('ja','en')]);
-   const labels=q.data.map(v=>v??'?').join('').match(/.../g).join(' ');
-   $('sendStation').setAttribute('aria-label',labels+
-     (q.marks.length?t('　印 ',' Marks ')+names(q.marks,ja):'')+
-     (descriptions.length?t('　矢印 ',' Arrows ')+descriptions.join(', '):''));
-  }
-  function showPatterns(missing){
-   const {a,b}=pair(missing?!quiz.version:quiz.version);
-   put('patternTitle',t('「'+a+'」と「'+b+'」の形を見る','See the shapes of '+a+' and '+b));
-   $('originals').replaceChildren();
-   for(const n of [a,b]){
-     const bits=digit(n);
-     const card=make($('originals'),'div',String(n));
-     const layer=make(card,'div','','mini');
-     layer.setAttribute('role','img');
-     layer.setAttribute('aria-label',t('上から順に ','Rows from the top ')+bits.join('').match(/.../g).join(', '));
-     bits.forEach(val=>make(layer,'i','',val?'on':'off'));
-   }
-  }
-  function compareCards(missing=false){
-   const {a,b,received}=pair(missing?!quiz.version:quiz.version);
-   $('compare').replaceChildren();
-   for (const n of [a,b]){
-     const original=digit(n), changes=missing?compare(digit(a),digit(b)).changed:compare(original,received).changed;
-     const card=make($('compare'),'div',t('元が「'+n+'」なら','Original '+n));
-     const layer=make(card,'div','','mini');layer.setAttribute('aria-hidden','true');
-     original.forEach((val,i)=>make(layer,'i','',(val?'on':'off')+(changes.includes(i)?' diff':'')));
-     make(card,'span',missing?t('✓ 縦も横も一致','✓ All checks match'):t(changes.length+'枚反転',changes.length===1?'1 flip':'3 flips'))
-   }
-  }
-  function render(focus=false){
-   const {ended, queue, missed, pos, selection, round, version, initialScore, order} = quiz;
-   const n=queue[pos], q=quiz.question(ja);
-   const answered=selection!==null;
-   document.documentElement.lang=ja?'ja':'en';
-   put('language',t('EN','日本語'));$('language').lang=t('en','ja');
-   put('heading',t('05　確認問題','05　Parity quiz'));
-   $('back').href='index.html?lang='+document.documentElement.lang;
-   $('textExample').hidden=!ended;
-   $('textExample').href=$('back').href+'#text-parity';
-   put('textExample',t('発展解説　「2番線」を文字で送る ↗','Next · Send a track number as text ↗'));
-   document.title='HLO Parity Station | '+$('heading').textContent;
-   put('counter',ended?t('結果','Result'):(round?t('復習 ','Retry '):t('問 ','Q '))+(pos+1)+' / '+queue.length);
-   $('track').replaceChildren();
-   for(const [i,j] of queue.entries())make($('track'),'span','',i>pos?'':i===pos&&!answered?'current':missed.includes(j)?'miss':'right');
-   $('answers').replaceChildren();
-   $('explain').hidden=!answered||ended;
-   $('next').hidden=!answered&&!ended;
-   $('compare').hidden=(n!==9&&n!==3)||ended||!answered;
-   $('patterns').hidden=ended||answered||(n!==3&&n!==9);
-   if($('patterns').hidden)$('patterns').open=false;
-   else showPatterns(n===3);
-   put('note',t('黄色は1、紺色は0、？は未着。列は左からA・B・C、行は上から1〜5です。検査用の記録は正しく届いています。','Yellow = 1, navy = 0, ? = missing. Columns run A to C from the left and rows 1 to 5 from the top. All check bits are intact.'));
-   if(ended){
-     showBoard({data:digit(pair(version).a),receipt:stationCaptions[t('ja','en')],marks:[]});
-     put('meta',t('初回の正解　','First attempt　')+initialScore+' / 10');
-     put('question',missed.length?t('あと'+missed.length+'問を別の例で確認','Revisit '+missed.length+' with new examples'):(round?t('復習を終えました','Review complete'):t('全10問に正解しました','All ten answered correctly')));
-     put('guide',missed.length?t('復習する内容　','Topics to revisit　')+missed.map(i=>quiz.question(ja,i).topic).filter((s,i,a)=>a.indexOf(s)===i).join(' · '):t('最後に、矢印が縦と横に1本ずつ出ても、すぐに直せないのはなぜか。1枚と3枚の例を使って、自分の言葉で説明してください。','Why can a repair go wrong even if there is only one arrow in each direction? Explain in your own words, using the one-flip and three-flip examples.'));
-     put('next',missed.length?t('間違えた問題を別の例で解く →','Retry missed topics →'):t('別の例で10問に挑戦 →','Try ten more →'));
-   }else{
-     if(answered && n===4)q.data=flip(q.data,q.marks);
-     if(answered && n===2)q.data[7]=q.restored;
-     if(answered && n===7){
-       q.marks.push(q.fourth);
-       q.data=flip(q.data,[q.fourth]);
-       q.receipt=t('正解例','SOLUTION');
-       q.hint=t('4枚目の'+coord(q.fourth)+'を裏返した後の発車標です。','The sign shows the result after flipping '+coord(q.fourth)+' as the fourth dot.');
-     }
-     showBoard(q);
-     put('meta',q.topic);
-     put('question',q.title);
-     put('guide',q.hint);
-     if(q.rec)showChecks(q.rec);
-     order.forEach((v,i)=>{
-       const el=make($('answers'),'button','');
-       el.type='button';
-       const icon=answered?(v===0?'✓':selection===v?'×':'·'):'○';
-       make(el,'i',icon).setAttribute('aria-hidden','true');
-       make(el,'span',q.answers[v]);
-       if(answered){el.disabled=true;el.className=v===0?'good':selection===v?'bad':'';}
-       el.onclick=()=>{
-         if (quiz.answer(v)) render(true);
-       };
+  return openQuiz;
+
+  function openQuiz(lang) {
+    const quiz = createQuiz();
+    const $=s=>document.getElementById(s);
+    const put=(id,v)=>$(id).textContent=v;
+    let ja=lang==="ja";
+    const t=(j,e)=>ja?j:e;
+    const cells=document.querySelector('.dots');
+    finishStationFrame($('surface'));
+    function make(parent,tag,txt,cls=''){
+      const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el;
+    }
+    function showChecks(rec){
+      const box=make($('guide'),'span','','checkdata');
+      const record=(label,bits)=>{
+        const item=make(box,'span',label);
+        make(item,'b',bits);
+      };
+      record(t('行（上から）','Rows (top first)'),rec.rows);
+      if(rec.cols)record(t('列（左から）','Columns (left first)'),rec.cols);
+      make(box,'span',t('黄色が偶数枚なら0、奇数枚なら1。','Yellow dots · 0 for even, 1 for odd.'));
+    }
+    function showBoard(q){
+     const marks=quiz.selection!==null&&q.after?q.after:q.arrows;
+     cells.replaceChildren();
+     const descriptions=[];
+     q.data.forEach((bit,i)=>{
+       const holder=make(cells,'span','',q.marks.includes(i)?'dot changed':'dot');
+       const cls=bit===null?'rotor missing':bit?'rotor yellow':'rotor';
+       make(holder,'i',bit===null?'?':'',cls);
      });
-     if(answered){
-       put('outcome',selection===0?t('正解','Correct'):t('正解は「'+q.answers[0]+'」','Answer · '+q.answers[0]));
-       $('outcome').className=selection===0?'':'bad';
-       put('reason',q.why);
-       if(n===9||n===3)compareCards(n===3);
-       put('next',pos+1===queue.length?t('結果を見る →','See results →'):t('次の問題へ →','Next question →'));
+     function arrows(selector,count,lit,label){
+       const group=document.querySelector(selector);
+       group.replaceChildren();
+       for(let i=0;i<count;i++){
+         const active=lit?.includes(i);
+         make(group,'i','',active?'mark lit':'mark');
+         if(active)descriptions.push(label(i));
+       }
      }
-   }
-   if(focus){
-     const target=answered&&!ended?$('explain'):$('question');
-     target.focus({preventScroll:true});
-     if(!ended&&!answered)$('titlebar').scrollIntoView({block:'start'});
-     else if(ended)$('card').scrollIntoView({block:'nearest'});
-     else if($('next').getBoundingClientRect().bottom>innerHeight)$('next').scrollIntoView({block:'nearest'});
-   }
+     arrows('.rows',5,marks?.rows,i=>t((i+1)+'行目','row '+(i+1)));
+     arrows('.cols',3,marks?.cols,i=>t('ABC'[i]+'列','column '+'ABC'[i]));
+     put('caption',q.receipt ?? stationCaptions[t('ja','en')]);
+     const labels=q.data.map(v=>v??'?').join('').match(/.../g).join(' ');
+     $('sendStation').setAttribute('aria-label',labels+
+       (q.marks.length?t('　印 ',' Marks ')+names(q.marks,ja):'')+
+       (descriptions.length?t('　矢印 ',' Arrows ')+descriptions.join(', '):''));
+    }
+    function showPatterns(missing){
+     const {a,b}=pair(missing?!quiz.version:quiz.version);
+     put('patternTitle',t('「'+a+'」と「'+b+'」の形を見る','See the shapes of '+a+' and '+b));
+     $('originals').replaceChildren();
+     for(const n of [a,b]){
+       const bits=digit(n);
+       const card=make($('originals'),'div',String(n));
+       const layer=make(card,'div','','mini');
+       layer.setAttribute('role','img');
+       layer.setAttribute('aria-label',t('上から順に ','Rows from the top ')+bits.join('').match(/.../g).join(', '));
+       bits.forEach(val=>make(layer,'i','',val?'on':'off'));
+     }
+    }
+    function compareCards(missing=false){
+     const {a,b,received}=pair(missing?!quiz.version:quiz.version);
+     $('compare').replaceChildren();
+     for (const n of [a,b]){
+       const original=digit(n), changes=missing?compare(digit(a),digit(b)).changed:compare(original,received).changed;
+       const card=make($('compare'),'div',t('元が「'+n+'」なら','Original '+n));
+       const layer=make(card,'div','','mini');layer.setAttribute('aria-hidden','true');
+       original.forEach((val,i)=>make(layer,'i','',(val?'on':'off')+(changes.includes(i)?' diff':'')));
+       make(card,'span',missing?t('✓ 縦も横も一致','✓ All checks match'):t(changes.length+'枚反転',changes.length===1?'1 flip':'3 flips'))
+     }
+    }
+    function render(focus=false){
+     const {ended, queue, missed, pos, selection, round, version, initialScore, order} = quiz;
+     const n=queue[pos], q=quiz.question(ja);
+     const answered=selection!==null;
+     document.documentElement.lang=ja?'ja':'en';
+     put('language',t('EN','日本語'));$('language').lang=t('en','ja');
+     put('heading',t('05　確認問題','05　Parity quiz'));
+     $('back').href='index.html?lang='+document.documentElement.lang;
+     $('textExample').hidden=!ended;
+     $('textExample').href=$('back').href+'#text-parity';
+     put('textExample',t('発展解説　「2番線」を文字で送る →','Next · Send a track number as text →'));
+     document.title='HLO Parity Station | '+$('heading').textContent;
+     put('counter',ended?t('結果','Result'):(round?t('復習 ','Retry '):t('問 ','Q '))+(pos+1)+' / '+queue.length);
+     $('track').replaceChildren();
+     for(const [i,j] of queue.entries())make($('track'),'span','',i>pos?'':i===pos&&!answered?'current':missed.includes(j)?'miss':'right');
+     $('answers').replaceChildren();
+     $('explain').hidden=!answered||ended;
+     $('next').hidden=!answered&&!ended;
+     $('compare').hidden=(n!==9&&n!==3)||ended||!answered;
+     $('patterns').hidden=ended||answered||(n!==3&&n!==9);
+     if($('patterns').hidden)$('patterns').open=false;
+     else showPatterns(n===3);
+     put('note',t('黄色は1、紺色は0、？は未着。列は左からA・B・C、行は上から1〜5です。検査用の記録は正しく届いています。','Yellow = 1, navy = 0, ? = missing. Columns run A to C from the left and rows 1 to 5 from the top. All check bits are intact.'));
+     if(ended){
+       showBoard({data:digit(pair(version).a),receipt:stationCaptions[t('ja','en')],marks:[]});
+       put('meta',t('初回の正解　','First attempt　')+initialScore+' / 10');
+       put('question',missed.length?t('あと'+missed.length+'問を別の例で確認','Revisit '+missed.length+' with new examples'):(round?t('復習を終えました','Review complete'):t('全10問に正解しました','All ten answered correctly')));
+       put('guide',missed.length?t('復習する内容　','Topics to revisit　')+missed.map(i=>quiz.question(ja,i).topic).filter((s,i,a)=>a.indexOf(s)===i).join(' · '):t('最後に、矢印が縦と横に1本ずつ出ても、すぐに直せないのはなぜか。1枚と3枚の例を使って、自分の言葉で説明してください。','Why can a repair go wrong even if there is only one arrow in each direction? Explain in your own words, using the one-flip and three-flip examples.'));
+       put('next',missed.length?t('間違えた問題を別の例で解く →','Retry missed topics →'):t('別の例で10問に挑戦 →','Try ten more →'));
+     }else{
+       if(answered && n===4)q.data=flip(q.data,q.marks);
+       if(answered && n===2)q.data[7]=q.restored;
+       if(answered && n===7){
+         q.marks.push(q.fourth);
+         q.data=flip(q.data,[q.fourth]);
+         q.receipt=t('正解例','SOLUTION');
+         q.hint=t('4枚目の'+coord(q.fourth)+'を裏返した後の発車標です。','The sign shows the result after flipping '+coord(q.fourth)+' as the fourth dot.');
+       }
+       showBoard(q);
+       put('meta',q.topic);
+       put('question',q.title);
+       put('guide',q.hint);
+       if(q.rec)showChecks(q.rec);
+       order.forEach((v,i)=>{
+         const el=make($('answers'),'button','');
+         el.type='button';
+         const icon=answered?(v===0?'✓':selection===v?'×':'·'):'○';
+         make(el,'i',icon).setAttribute('aria-hidden','true');
+         make(el,'span',q.answers[v]);
+         if(answered){el.disabled=true;el.className=v===0?'good':selection===v?'bad':'';}
+         el.onclick=()=>{
+           if (quiz.answer(v)) render(true);
+         };
+       });
+       if(answered){
+         put('outcome',selection===0?t('正解','Correct'):t('正解は「'+q.answers[0]+'」','Answer · '+q.answers[0]));
+         $('outcome').className=selection===0?'':'bad';
+         put('reason',q.why);
+         if(n===9||n===3)compareCards(n===3);
+         put('next',pos+1===queue.length?t('結果を見る →','See results →'):t('次の問題へ →','Next question →'));
+       }
+     }
+     if(focus){
+       const target=answered&&!ended?$('explain'):$('question');
+       target.focus({preventScroll:true});
+       if(!ended&&!answered)$('titlebar').scrollIntoView({block:'start'});
+       else if(ended)$('card').scrollIntoView({block:'nearest'});
+       else if($('next').getBoundingClientRect().bottom>innerHeight)$('next').scrollIntoView({block:'nearest'});
+     }
+    }
+    $('next').onclick=()=>{quiz.next();render(true)};
+    $('language').onclick=()=>{ja=!ja;render()};
+    render();
+    return {
+      resume(lang) {
+        if (ja === (lang === "ja")) return;
+        ja = lang === "ja";
+        render();
+      }
+    };
   }
-  $('next').onclick=()=>{quiz.next();render(true)};
-  $('language').onclick=()=>{ja=!ja;render()};
-  render();
 })();

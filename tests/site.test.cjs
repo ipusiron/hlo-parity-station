@@ -10,10 +10,10 @@ const read = name => readFileSync(join(root, name), "utf8");
 const base = "https://ipusiron.github.io/hlo-parity-station/";
 const pages = ["index", "relay", "recovery", "quiz"];
 const dependencies = {
-  index: ["core", "enamel", "model", "viewer", "text-parity", "station"],
-  relay: ["core", "erasures", "enamel", "relay"],
-  recovery: ["core", "erasures", "enamel", "recovery"],
-  quiz: ["core", "enamel", "quiz"]
+  index: ["core", "erasures", "enamel", "model", "viewer", "text-parity", "station", "relay", "recovery", "quiz", "navigation"],
+  relay: ["navigation"],
+  recovery: ["navigation"],
+  quiz: ["navigation"]
 };
 
 function localTarget(path) {
@@ -33,11 +33,17 @@ for (const name of pages) {
     assert.deepEqual(scripts, dependencies[name]);
     assert.equal(html.match(/<script\b/g).length, scripts.length);
     for (const file of scripts) new Script(read(file + ".js"), {filename: file + ".js"});
-    const ids = Array.from(html.matchAll(/\bid="([^"]+)"/g), m => m[1]);
-    assert.equal(ids.length, new Set(ids).size);
+    // Templates are separate document fragments. Only one view is mounted.
+    const panels = /<template\b[^>]*>([\s\S]*?)<\/template>/g;
+    for (const part of [html.replace(panels, ""), ...Array.from(html.matchAll(panels), m => m[1])]) {
+      const ids = Array.from(part.matchAll(/\bid="([^"]+)"/g), m => m[1]);
+      assert.equal(ids.length, new Set(ids).size);
+    }
     for (const [, value] of html.matchAll(/(?:src|href)="([^"]+)"/g)) localTarget(value);
     assert.doesNotMatch(html, /<[^>]+(?:src="https?:|on(?:click|load|error)=|href="javascript:)/i);
     for (const [a] of html.matchAll(/<a\b[^>]+target="_blank"[^>]*>/g)) {
+      assert.match(a, /href="https:\/\//);
+      assert.ok(!a.includes(base), "An activity must not open another tab");
       assert.match(a, /rel="noopener noreferrer"/);
     }
     const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
@@ -77,4 +83,31 @@ test("Both guides use valid local links and match the Day138 manifest", () => {
       assert.ok(text.includes("assets/" + name + "-" + lang + ".png"), name);
     }
   }
+});
+
+test("Old activity URLs select the correct panel and forward only the language", () => {
+  const shell = read("index.html");
+  const script = new Script(read("navigation.js"));
+  for (const screen of pages.slice(1)) {
+    const html = read(screen + ".html");
+    const activity = html.match(/<body data-activity="([a-z]+)">/)[1];
+    assert.equal(activity, screen);
+    assert.ok(shell.includes('<template id="view-' + screen + '">'));
+    assert.ok(shell.includes('href="' + screen + '.css"'));
+    for (const lang of ["ja", "en"]) {
+      let newURL;
+      script.runInNewContext({
+        document: {body: {dataset: {activity}}}, URLSearchParams,
+        location: {search: "?lang=" + lang + "&other=abc", replace: value => {newURL = value;}}
+      });
+      assert.equal(newURL, "index.html?lang=" + lang + "#" + screen);
+    }
+  }
+});
+
+test("The main menu, experiment links and quiz results all stay in this tab", () => {
+  for (const code of ["station.js", "quiz.js", "relay.js", "recovery.js", "navigation.js"]) {
+    assert.doesNotMatch(read(code), /_blank|window\.open\s*\(|↗/);
+  }
+  assert.ok(read("index.html").includes('id="textExample"'));
 });

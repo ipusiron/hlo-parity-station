@@ -25,6 +25,11 @@ You can also open index.html directly from your local copy.
 Use **EN** or **日本語** at the top right to switch languages.
 On a small screen, choose an experiment from the **Activity** menu.
 
+**Two stations**, **Try several missing bits** and **Quiz** open in the same tab.
+For example, start in experiment 4, send a sign between stations and try several missing bits.
+Choose **Back to Step 04** at the top left to return to the sign as you left it.
+You can resume an experiment or a quiz in this tab until you reload the page.
+
 ## 📸 Screenshots
 
 ![Experiment 1 starts with arrows beside row 3 and below column B.](assets/station-en.png)
@@ -242,6 +247,7 @@ hlo-parity-station/
 ├── .gitignore                    # Local file exclusions
 ├── .nojekyll                     # Static hosting on GitHub Pages
 ├── index.html                    # Station sign and experiments
+├── navigation.js                 # Activity navigation and browser history
 ├── style.css                     # Layout, colors and dot animation
 ├── station.js                    # Activities, translations and sound
 ├── core.js                       # Digit shapes, flips and parity checks
@@ -249,14 +255,14 @@ hlo-parity-station/
 ├── model.js                      # 3D sign rendering
 ├── viewer.js                     # Rotation, dot selection and close-up
 ├── text-parity.js                # ASCII examples and check bits
-├── relay.html                    # Two-station experiment
+├── relay.html                    # Direct link to two-station experiment
 ├── relay.css                     # Sender and receiver layout
 ├── relay.js                      # Transmission and single-bit recovery
 ├── erasures.js                   # Recovery steps and possible images
-├── recovery.html                 # Missing-dot experiments
+├── recovery.html                 # Direct link to missing-dot experiments
 ├── recovery.css                  # Candidate images and gap markers
 ├── recovery.js                   # Gap patterns and retransmissions
-├── quiz.html                     # Ten-question quiz
+├── quiz.html                     # Direct link to ten-question quiz
 ├── quiz.css                      # Questions and answer layout
 ├── quiz.js                       # Quiz logic, scoring and review
 ├── favicon.svg                   # Station sign icon

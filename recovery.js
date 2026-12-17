@@ -1,11 +1,10 @@
-(() => {
+function mountRecovery(lang) {
   "use strict";
   const $ = id => document.getElementById(id);
   const put = (id, value) => { $(id).textContent = value; };
   const address = i => "ABC"[i % 3] + (1 + Math.floor(i / 3));
   const indices = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
-  const query = new URLSearchParams(location.search);
-  let ja = query.get("lang") !== "en";
+  let ja = lang === "ja";
   const t = (jp, en) => ja ? jp : en;
   const examples = [
     { name: ["4枚　長方形の四隅", "4 missing · corners"], holes: [3,5,9,11], digit: 2 },
@@ -265,4 +264,11 @@
   $("lang").onclick = () => { ja = !ja; draw(); };
   finishStationFrame($("surface"));
   start(0);
-})();
+  return {
+    resume(lang) {
+      if (ja === (lang === "ja")) return;
+      ja = lang === "ja";
+      draw();
+    }
+  };
+}

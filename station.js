@@ -1,4 +1,4 @@
-(() => {
+const stationView = (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const put = (id, value) => { $(id).textContent = value; };
@@ -82,8 +82,6 @@
     return button;
   });
   const quiz = document.createElement('a');
-  quiz.target = '_blank';
-  quiz.rel = 'noopener noreferrer';
   nav[3].after(quiz);
   const controls = cells.map(i => {
     const btn = append($('dots'), 'button', 'dot');
@@ -153,13 +151,13 @@
     put('choose',t('実験を選ぶ','Activity'));
     $('lesson').setAttribute('aria-label',$('choose').textContent);
     $('stations').href = 'relay.html?lang=' + lang;
-    put('stations',t('2駅で通信実験 ↗','Two stations ↗'));
+    put('stations',t('2駅で通信実験 →','Two stations →'));
     put('textJump',t('「2番線」を文字で送ると？ →','Send a track number as text →'));
     quiz.href = $('quizSmall').href = 'quiz.html?lang=' + lang;
     quiz.replaceChildren();
     append(quiz,'b','','05');
-    append(quiz,'span','',t('確認10問 ↗','Quiz ↗'));
-    put('quizSmall',t('05 確認10問 ↗','05 Quiz ↗'));
+    append(quiz,'span','',t('確認10問','Quiz'));
+    put('quizSmall',t('05 確認10問','05 Quiz'));
     $('modes').setAttribute('aria-label', $('choose').textContent);
     $('lesson').replaceChildren();
     labels().forEach((label,i) => {
@@ -358,8 +356,8 @@
     $('textJump').hidden = mode !== 3;
     if (!$('explore').hidden) {
       more.href = (mode === 1 ? 'relay' : 'quiz') + '.html?lang=' + t('ja','en');
-      more.textContent = mode === 1 ? t('2駅で欠けた1枚を復元する ↗','Restore a missing dot between stations ↗') :
-        t('05　確認10問に挑戦する ↗','05　Take the 10-question quiz ↗');
+      more.textContent = mode === 1 ? t('2駅で欠けた1枚を復元する →','Restore a missing dot between stations →') :
+        t('05　確認10問に挑戦する →','05　Take the 10-question quiz →');
     }
     if (mode === 0) {
       prompt = same ? t('修理できました！ 送った数字は「2」。横と縦の矢印が両方とも消えました。','Fixed! The original number was 2. Both arrows disappeared.') :
@@ -715,20 +713,15 @@
     function activityLink(page,jp,en) {
       const link = text('a',jp,en);
       link.href = page + '.html?lang=' + t('ja','en');
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
     }
-    activityLink('relay','2駅で欠けた1枚を復元する ↗','Restore one missing dot between stations ↗');
-    activityLink('recovery','欠けた絵の復元を試す ↗','Try recovering a sign with missing dots ↗');
+    activityLink('relay','2駅で欠けた1枚を復元する →','Restore one missing dot between stations →');
+    activityLink('recovery','欠けた絵の復元を試す →','Try recovering a sign with missing dots →');
     textParity(notes,text);
-    activityLink('quiz','05　確認10問に挑戦する ↗','05　Take the 10-question quiz ↗');
+    activityLink('quiz','05　確認10問に挑戦する →','05　Take the 10-question quiz →');
   }
   finishStationFrame($('surface'));
   localize();
-  if (location.hash === '#text-parity') {
-    choose(5);
-    $('text-parity').scrollIntoView({block:'start'});
-  } else render();
+  render();
   installSignViewer({
     t, coord,
     snapshot: () => {
@@ -739,4 +732,16 @@
     flip: i => change([i]),
     undo: () => undo(true)
   });
+  return {
+    get mode() { return mode; },
+    resume(lang, step) {
+      if (ja !== (lang === 'ja')) {
+        ja = lang === 'ja';
+        localize();
+        render();
+      }
+      if (step !== undefined && step !== mode) choose(step);
+    },
+    showTextLesson
+  };
 })();

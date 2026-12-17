@@ -130,7 +130,7 @@ function installSignViewer({t,coord,snapshot,flip,undo}) {
     if (modal.open) return;
     cancelAnimationFrame(frame);
     frame = transition = drag = target = null;
-    $('view3d').focus({preventScroll:true});
+    if (modal.isConnected) $('view3d').focus({preventScroll:true});
   });
   for (const btn of buttons) btn.addEventListener('click',()=>preset(btn.dataset.view));
   picker.addEventListener('change', () => {
