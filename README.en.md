@@ -285,3 +285,5 @@ The project overview is in Japanese.
 
 This lesson assumes all check bits reach the fictional sign intact.
 It does not simulate the communications protocol of an actual railway system.
+
+[Record your progress on the Day138 card in Hacking Lab Online](https://hackinglab.online/?lang=en#day138).
