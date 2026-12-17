@@ -122,36 +122,29 @@ test("誤答だけを別例で復習し、2回の復習を終えても初回点�
   assert.equal(quiz.initialScore, null);
 });
 
-test("確認問題と復習で、未着の印と反転の矢印を区別し、予想の答えを伏せる", () => {
+test("確認問題と復習で矢印の位置を検算し、予想の答えを伏せる", () => {
   const quiz = createQuiz();
-  const display = (q, answered = false) => {
+  const arrows = (q, answered = false) => {
     const {rows, cols} = boardIndicators(q, answered);
-    assert.equal(rows.length, 5);
-    assert.equal(cols.length, 3);
-    const cells = rows.concat(cols);
-    const places = state => cells.flatMap((m, i) => m.state === state ? ["12345ABC"[i]] : []).join("");
-    return [cells.map(m => m.bit ?? "-").join(""), places("pending"), places("lit")];
+    return rows.map(i => i + 1).join("") + cols.map(i => "ABC"[i]).join("");
   };
-  const blank = ["--------", "", ""];
   for (const retry of [false, true]) {
     const [one, xor, lost, four, predict, repair, triple, fourth, a, b] =
       quiz.queue.map(n => quiz.question(true, n));
-    for (const q of [one, xor, predict]) assert.deepEqual(display(q), blank);
-    const rows = retry ? "10001---" : "10101---";
-    assert.deepEqual(display(lost), [rows, "3", ""]);
+    for (const q of [one, xor, predict]) assert.equal(arrows(q), "");
+    assert.deepEqual(lost.rec, {rows: retry ? "10001" : "10101", cols: ""});
+    assert.equal(arrows(lost), "3");
     lost.data[7] = lost.restored;
-    assert.deepEqual(display(lost, true), [rows, "", ""]);
+    assert.equal(arrows(lost, true), "");
     for (const answered of [false, true]) {
-      assert.deepEqual(display(four, answered), retry ? ["11111111", "35AB", ""] : ["11111010", "24AC", ""]);
-      assert.deepEqual(display(repair, answered), ["--------", "", retry ? "2C" : "4B"]);
-      assert.deepEqual(display(triple, answered), ["--------", "", retry ? "2ABC" : "135A"]);
-      for (const q of [a, b]) {
-        assert.deepEqual(display(q, answered), retry ? ["11111010", "", "4A"] : ["11111111", "", "5B"]);
-      }
+      assert.equal(arrows(four, answered), retry ? "35AB" : "24AC");
+      assert.equal(arrows(repair, answered), retry ? "2C" : "4B");
+      assert.equal(arrows(triple, answered), retry ? "2ABC" : "135A");
+      for (const q of [a, b]) assert.equal(arrows(q, answered), retry ? "4A" : "5B");
     }
-    assert.deepEqual(display(predict, true), ["--------", "", retry ? "AB" : "AC"]);
-    assert.deepEqual(display(fourth), ["--------", "", retry ? "4C" : "5C"]);
-    assert.deepEqual(display(fourth, true), blank);
+    assert.equal(arrows(predict, true), retry ? "AB" : "AC");
+    assert.equal(arrows(fourth), retry ? "4C" : "5C");
+    assert.equal(arrows(fourth, true), "");
     while (!quiz.ended) {
       quiz.answer(1);
       quiz.next();

@@ -12,27 +12,10 @@
 .dot.changed{outline:2px solid #ff9b61;outline-offset:-3px;border-radius:5px}
 .dot.changed .rotor{inset:13%}
 #guide,#reason{color:var(--text)}
-.checkdata{display:grid;gap:.16rem;background:var(--bg);border-radius:.4rem;margin-top:.48rem;padding:.48rem .64rem;font-size:.92rem}
-.arrowKey{display:flex;align-items:center;gap:.45rem;margin-top:.16rem;font-weight:700}
-.keyIcon{flex:none;display:grid;place-items:center;width:1.5rem;aspect-ratio:1;background:var(--panel);border-radius:.25rem}
-.checkPair{display:flex;align-items:center;justify-content:center;gap:3px}
-.cols .checkPair{flex-direction:column}
-.board.hasChecks{--lamp:clamp(16px,calc(var(--tile)*.46),27px);--bit:clamp(18px,calc(var(--tile)*.53),29px);
-  --strip:calc(var(--lamp) + var(--bit) + 3px);grid-template-columns:var(--strip) calc(3 * var(--tile)) var(--strip)}
-.board.hasColumns{grid-template-rows:1.7rem calc(5 * var(--tile)) var(--strip)}
-.hasChecks .mark{width:var(--lamp)}
-.mark:has(+.checkBit):not(.pending,.lit){visibility:hidden}
-.checkBit{display:grid;place-items:center;width:var(--bit);aspect-ratio:1;border-radius:16%;color:#0c272a;background:#ffeec2;
-  font:700 calc(var(--bit)*.72)/1 Consolas,monospace;box-shadow:0 0 0 1px #071c20,0 2px 2px #04151899}
-.mark.pending+.checkBit{background:#a5e7ff}
-.mark.lit+.checkBit{background:var(--danger)}
-.mark.pending::before,.keyIcon::before{content:"";width:100%;height:100%;border-radius:0;box-shadow:none;background:#a5e7ff;
-  clip-path:polygon(evenodd,0 50%,54% 0,54% 26%,100% 26%,100% 74%,54% 74%,54% 100%,0 50%,
-    18% 50%,42% 28%,42% 39%,88% 39%,88% 61%,42% 61%,42% 72%,18% 50%)}
-.keyIcon::before{width:80%;height:80%}
-.keyIcon.lit::before{background:var(--danger);clip-path:polygon(0 50%,52% 0,52% 30%,100% 30%,100% 70%,52% 70%,52% 100%)}
-.cols .mark.pending{transform:rotate(90deg)}
-@media(forced-colors:active){.keyIcon,.mark.pending,.checkBit{forced-color-adjust:none}}
+.checkdata{display:grid;gap:.15rem;background:var(--bg);border-radius:.4rem;margin-top:.48rem;padding:.36rem .64rem;font-size:.92rem}
+.checkdata span{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.checkdata b{font:bold 1rem/1.35 Consolas,monospace;letter-spacing:.17em;color:var(--teal)}
+.checkdata span:last-child{color:var(--mute)}
 #answers{display:grid;gap:.52rem}
 #answers:empty{display:none}
 #patterns summary{min-height:44px;padding:.55rem 0;color:var(--teal);cursor:pointer;font-weight:700}
@@ -54,15 +37,11 @@
 #compare .mini{width:5.25rem;height:7.95rem;gap:.29rem;padding:.62rem .72rem;margin:.35rem auto}
 #compare .diff{border-radius:2px;outline:2px solid #ff9959;outline-offset:1px;box-shadow:0 0 0 1px #051117}
 #note{border-top:1px solid var(--edge);padding:.9rem 0;margin-top:1.5rem;font-size:.91rem;color:var(--mute)}
-@media(min-width:49rem) and (max-width:53rem){
-  #quiz .case{--tile:clamp(48px,6.7vh,3.35rem)}
-}
 @media(max-width:48.99rem){
   .case{width:min(100%,19rem);margin:0 auto;--tile:clamp(1.5rem,7.1vw,2rem);padding:.7rem .5rem .8rem}
   #caption{font-size:min(1rem,11.2cqi)}
   .grille span{font-size:.75rem}
   .board{grid-template-rows:1.25rem calc(5 * var(--tile)) var(--axis)}
-  .board.hasColumns{grid-template-rows:1.25rem calc(5 * var(--tile)) var(--strip)}
   .clabels,.rlabels{font-size:.85rem}
   #track{margin-bottom:.55rem}
   #card{padding:.72rem}
