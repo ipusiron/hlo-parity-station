@@ -5,7 +5,10 @@
   if (names.includes(entry)) {
     // Old bookmarks and shared URLs enter the same app, even on file://.
     const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ja';
-    location.replace('index.html?lang=' + lang + '#' + entry);
+    // A new entry page must not reopen a cached copy of the old shell.
+    // Only take a version from our own script, never from the incoming URL.
+    const version = document.currentScript?.getAttribute('src')?.match(/\?v=([a-f0-9]{12})$/)?.[1];
+    location.replace('index.html?lang=' + lang + (version ? '&v=' + version : '') + '#' + entry);
     return;
   }
 
@@ -25,7 +28,7 @@
   const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
   function useStyles(name) {
     for (const style of styles) {
-      const file = style.getAttribute('href');
+      const file = style.getAttribute('href').split('?')[0];
       const enabled = file === 'style.css' || file === name + '.css';
       if (style.sheet) style.sheet.disabled = !enabled;
     }
