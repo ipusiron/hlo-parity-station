@@ -2,6 +2,12 @@ English · [日本語](README.md)
 
 # HLO Parity Station - Find errors on a station sign
 
+![GitHub Repo stars](https://img.shields.io/github/stars/ipusiron/hlo-parity-station?style=social)
+![GitHub forks](https://img.shields.io/github/forks/ipusiron/hlo-parity-station?style=social)
+![GitHub last commit](https://img.shields.io/github/last-commit/ipusiron/hlo-parity-station)
+![GitHub license](https://img.shields.io/github/license/ipusiron/hlo-parity-station)
+[![GitHub Pages](https://img.shields.io/badge/demo-GitHub%20Pages-blue?logo=github)](https://ipusiron.github.io/hlo-parity-station/?lang=en)
+
 **Day138 - 200 Security Tools with Generative AI**
 
 A station attendant sends “Platform 2.” The sign shows “Platform 5” and passes every check.
@@ -13,7 +19,9 @@ HLO stands for Hacking Lab Online. The model number HLO-138 at the bottom of the
 
 ## 🌐 Demo
 
-Open [index.html](index.html?lang=en) from your local copy in a browser.
+**[Try the station sign](https://ipusiron.github.io/hlo-parity-station/?lang=en)**
+
+You can also open index.html directly from your local copy.
 Use **EN** or **日本語** at the top right to switch languages.
 On a small screen, choose an experiment from the **Activity** menu.
 
@@ -25,7 +33,7 @@ An arrow on the right points to a row. An arrow below the sign points to a colum
 Columns run from A to C from left to right. Rows run from 1 to 5 from top to bottom.
 Experiment 1 hides the sent image until you finish the repair.
 
-## 📖 How to use the sign
+## 📖 How to Use
 
 ### Experiment 1. Fix one dot without knowing the original digit
 
@@ -126,7 +134,7 @@ The experiment updates too. You can undo the move in either view.
 
 ### Send a sign between two stations and recover B3
 
-Open [Two stations](relay.html?lang=en) and send a 2.
+Open [Two stations](https://ipusiron.github.io/hlo-parity-station/relay.html?lang=en) and send a 2.
 In experiment 1, B3 arrived as a navy zero.
 This time a question mark tells you exactly where the missing value belongs.
 Assume the other 14 dots and all eight check bits arrived intact.
@@ -143,7 +151,7 @@ Select **Try a different dot** to repeat the experiment with B2 missing.
 
 ### Why some patterns of four missing dots have a unique solution
 
-In **How it works**, open [Try recovering a sign with missing dots](recovery.html?lang=en).
+In **How it works**, open [Try recovering a sign with missing dots](https://ipusiron.github.io/hlo-parity-station/recovery.html?lang=en).
 Horizontal parity checks each row and vertical parity checks each column.
 Find a row or column with one gap and fill it to match its check bit.
 Any picture can be a candidate, including shapes other than digits.
@@ -161,7 +169,7 @@ Request that bit again and look for the next row or column with a single gap.
 
 ## 🎫 05. Check your understanding
 
-[Take the 10-question quiz](quiz.html?lang=en) for feedback after each answer.
+[Take the 10-question quiz](https://ipusiron.github.io/hlo-parity-station/quiz.html?lang=en) for feedback after each answer.
 In question 6 on your first attempt, only row 4 and column B have arrows.
 What should you check before pressing B4?
 
@@ -170,7 +178,7 @@ Review missed questions with different examples while keeping your first score.
 
 ## 🚆 Send a track number as text
 
-Choose **Received** in the [text example](index.html?lang=en#text-parity). The receiver sees “TRACK 03”.
+Choose **Received** in the [text example](https://ipusiron.github.io/hlo-parity-station/?lang=en#text-parity). The receiver sees “TRACK 03”.
 Each of the eight ASCII characters, including the space, occupies one byte.
 The 64 bits form an eight-by-eight grid with eight row checks and eight column checks, for 16 check bits in all.
 

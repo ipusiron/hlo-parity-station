@@ -25,13 +25,19 @@ tags:
   - interactive-learning
 repo_url: "https://github.com/ipusiron/hlo-parity-station"
 demo_url: "https://ipusiron.github.io/hlo-parity-station/"
-hub: false
+hub: true
 ---
 -->
 
 [English](README.en.md) · 日本語
 
 # HLO Parity Station - 発車標で学ぶ誤り検出
+
+![GitHub Repo stars](https://img.shields.io/github/stars/ipusiron/hlo-parity-station?style=social)
+![GitHub forks](https://img.shields.io/github/forks/ipusiron/hlo-parity-station?style=social)
+![GitHub last commit](https://img.shields.io/github/last-commit/ipusiron/hlo-parity-station)
+![GitHub license](https://img.shields.io/github/license/ipusiron/hlo-parity-station)
+[![GitHub Pages](https://img.shields.io/badge/demo-GitHub%20Pages-blue?logo=github)](https://ipusiron.github.io/hlo-parity-station/?lang=ja)
 
 **Day138 - 生成AIで作るセキュリティツール200**
 
@@ -45,7 +51,9 @@ HLOはHacking Lab Onlineの頭文字です。
 
 ## 🌐 デモページ
 
-手元のフォルダーにある[index.html](index.html?lang=ja)をブラウザーで開きます。
+**[発車標で実験する](https://ipusiron.github.io/hlo-parity-station/?lang=ja)**
+
+手元のフォルダーにあるindex.htmlをブラウザーで直接開いても使えます。
 右上の「EN」で英語に、「日本語」で日本語に切り替わります。
 画面が狭いときは「実験を選ぶ」から各実験を選べます。
 
@@ -165,7 +173,7 @@ B3を選び、「1枚を拡大」を押してから「B3を裏返す」を押す
 
 ### 2駅で通信して、届かなかったB3の色を求める
 
-[2駅で通信実験](relay.html?lang=ja)を開き、「2」を送ります。
+[2駅で通信実験](https://ipusiron.github.io/hlo-parity-station/relay.html?lang=ja)を開き、「2」を送ります。
 実験1ではB3に紺色の0が届きました。
 今度はB3の値が届かず、位置だけが「？」でわかります。
 ほかの14枚と検査用の8ビットは正しく届いたものとします。
@@ -182,7 +190,7 @@ B3を選び、「1枚を拡大」を押してから「B3を裏返す」を押す
 
 ### 4枚欠けても復元できる配置と、できない配置
 
-「原理解説」の[欠けた絵の復元を試す](recovery.html?lang=ja)を開きます。
+「原理解説」の[欠けた絵の復元を試す](https://ipusiron.github.io/hlo-parity-station/recovery.html?lang=ja)を開きます。
 各行の記録を水平パリティ、各列の記録を垂直パリティといいます。
 「？」が1個だけの行か列を探し、記録と偶奇が合うように埋めてください。
 候補には数字以外の絵も含めます。
@@ -200,7 +208,7 @@ B3を選び、「1枚を拡大」を押してから「B3を裏返す」を押す
 
 ## 🎫 05　確認10問
 
-[確認問題を解く](quiz.html?lang=ja)と、1問ごとに答えの理由を読めます。
+[確認問題を解く](https://ipusiron.github.io/hlo-parity-station/quiz.html?lang=ja)と、1問ごとに答えの理由を読めます。
 初回の問6では、4行目とB列にだけ矢印が出ています。
 交点のB4を押す前に何を確かめますか？
 
@@ -209,7 +217,7 @@ B3を選び、「1枚を拡大」を押してから「B3を裏返す」を押す
 
 ## 🚆 「2番線」を文字で送る場合
 
-[発展解説の表](index.html?lang=ja#text-parity)で「受信時」を選ぶと、届いた文字列は「TRACK 03」です。
+[発展解説の表](https://ipusiron.github.io/hlo-parity-station/?lang=ja#text-parity)で「受信時」を選ぶと、届いた文字列は「TRACK 03」です。
 空白を含む8文字をASCIIで表し、1文字を1バイトに収めます。
 本文の64ビットを8行×8列に並べ、行と列に各8ビット、計16ビットの記録を付けます。
 
