@@ -188,7 +188,10 @@
       <h2 id="heading"></h2>
       <button type="button" id="back" class="jump"></button>
     </div>
-    <p id="summary"></p>
+    <div class="examples">
+      <p id="summary"></p>
+      <label for="example"><span id="exampleLabel"></span><select id="example"></select></label>
+    </div>
 <div class="stage">
   <div class="scenery" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="none">
   <defs>
@@ -333,17 +336,21 @@
   </g>
 </svg>
 </div>
-  <div class="sign" id="sendStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="grid"></div><div class="foot"><b>HLO–138</b></div></div>
+  <div class="sign" id="sendStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="matrix">
+    <div class="grid"></div><div class="rowChecks"></div><div class="colChecks"></div>
+  </div><div class="foot"><b>HLO–138</b></div></div>
   <div id="way" aria-hidden="true"></div>
-  <div class="sign" id="receiveStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="grid"></div><div class="foot"><b>HLO–138</b></div></div>
+  <div class="sign" id="receiveStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="matrix">
+    <div class="grid"></div><div class="rowChecks"></div><div class="colChecks"></div>
+  </div><div class="foot"><b>HLO–138</b></div></div>
 </div>
 <section id="transfer" aria-labelledby="question">
  <div class="message" aria-live="polite" aria-atomic="true"><div id="part"></div><h2 id="question"></h2><p id="guide"></p><p id="error"></p></div>
  <div class="pad">
    <div id="formula" hidden><div id="line"></div><div id="bits"></div></div>
    <div id="choices" hidden><button id="zero"><i class="off"></i><span></span></button><button id="one"><i class="on"></i><span></span></button></div>
-   <a class="primary onward" id="toQuiz" href="quiz.html" hidden></a>
    <button id="action"></button>
+   <a class="primary onward" id="toQuiz" href="quiz.html" hidden></a>
    <a id="moreMissing" hidden href="recovery.html"></a>
  </div>
 </section>
