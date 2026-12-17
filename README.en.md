@@ -119,15 +119,23 @@ Undo C1 and flip A5 instead. Which dot would you choose next to clear every arro
 
 ## 🎛️ Compare the front and back in 3D
 
-Select **3D view** to see the current sign at an angle.
-Drag the model or focus it and use the arrow keys to rotate it.
-Select **Back** and the columns run C, B, A from left to right. Each dot shows the opposite color.
-Rotating the model leaves the front colors used for the checks unchanged.
+Each dot flips over like a disc in Othello.
+One face is navy and the other is yellow.
+
+In **Repair a dot**, open **3D view** before flipping any dots.
+Watch the center dot (B3) as you switch between **Front** and **Back**.
+It looks navy from the front and yellow from the back.
+From the back, the columns run C, B, A from left to right.
+The checks use the front face, so B3 still counts as 0 when you look at it from behind.
 
 ![The station sign at an angle in 3D view.](assets/model-en.png)
 
-Tap a dot on the full sign to select it.
-Choose B3, select **One dot** and press **Flip B3** to watch the two faces trade places.
+Switch back to **Angle**, select **One dot** and press **Flip B3**.
+The dot makes half a turn around its horizontal axle, bringing the yellow face to the front.
+The front bit changes from 0 to 1, and the arrows for row 3 and column B disappear.
+
+Drag the model or focus it and use the arrow keys to rotate it.
+Tap another dot on the full sign to select it.
 The experiment updates too. You can undo the move in either view.
 
 ## 🚦 Use row and column parity to recover missing dots
