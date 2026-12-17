@@ -20,9 +20,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="relay.css">
+  <link rel="stylesheet" href="relay.css?v=279b6f8c9b9e">
   <link rel="stylesheet" href="recovery.css">
-  <link rel="stylesheet" href="quiz.css?v=64319769f71f">
+  <link rel="stylesheet" href="quiz.css?v=279b6f8c9b9e">
   <script defer src="core.js"></script>
   <script defer src="erasures.js"></script>
   <script defer src="enamel.js"></script>
@@ -30,10 +30,10 @@
   <script defer src="viewer.js"></script>
   <script defer src="text-parity.js"></script>
   <script defer src="station.js"></script>
-  <script defer src="relay.js"></script>
+  <script defer src="relay.js?v=279b6f8c9b9e"></script>
   <script defer src="recovery.js"></script>
-  <script defer src="quiz.js?v=64319769f71f"></script>
-  <script defer src="navigation.js?v=64319769f71f"></script>
+  <script defer src="quiz.js?v=279b6f8c9b9e"></script>
+  <script defer src="navigation.js?v=279b6f8c9b9e"></script>
 </head>
 <body>
   <header>
@@ -337,15 +337,25 @@
 </svg>
 </div>
   <div class="sign" id="sendStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="matrix">
-    <div class="grid"></div><div class="rowChecks"></div><div class="colChecks"></div>
+    <div class="clabels"><span>A</span><span>B</span><span>C</span></div>
+    <div class="rlabels"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+    <div class="grid"></div><div class="rows"></div><div class="cols"></div>
   </div><div class="foot"><b>HLO–138</b></div></div>
   <div id="way" aria-hidden="true"></div>
   <div class="sign" id="receiveStation" role="img"><canvas width="736" height="952"></canvas><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><b class="plate"></b><div class="matrix">
-    <div class="grid"></div><div class="rowChecks"></div><div class="colChecks"></div>
+    <div class="clabels"><span>A</span><span>B</span><span>C</span></div>
+    <div class="rlabels"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+    <div class="grid"></div><div class="rows"></div><div class="cols"></div>
   </div><div class="foot"><b>HLO–138</b></div></div>
 </div>
 <section id="transfer" aria-labelledby="question">
- <div class="message" aria-live="polite" aria-atomic="true"><div id="part"></div><h2 id="question"></h2><p id="guide"></p><p id="error"></p></div>
+ <div class="message" aria-live="polite" aria-atomic="true"><div id="part"></div><h2 id="question"></h2><p id="guide"></p>
+  <div id="record">
+    <strong id="recordLabel"></strong>
+    <span><span id="rowTitle"></span> <span id="rowRecord" role="img"></span></span>
+    <span><span id="colTitle"></span> <span id="colRecord" role="img"></span></span>
+  </div>
+  <p id="error"></p></div>
  <div class="pad">
    <div id="formula" hidden><div id="line"></div><div id="bits"></div></div>
    <div id="choices" hidden><button id="zero"><i class="off"></i><span></span></button><button id="one"><i class="on"></i><span></span></button></div>
@@ -356,7 +366,7 @@
 </section>
 <details id="more">
  <summary id="detailsTitle"></summary>
- <div class="explanation"><div><h3 id="numbers"></h3><p id="record"></p><p id="calc"></p><p id="xorTip"></p></div><div><h3 id="condition"></h3><p id="difference"></p></div></div>
+ <div class="explanation"><div><h3 id="numbers"></h3><p id="calc"></p><p id="xorTip"></p></div><div><h3 id="condition"></h3><p id="difference"></p></div></div>
 </details>
   </div>
   </template>

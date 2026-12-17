@@ -152,18 +152,22 @@ In experiment 1, B3 arrived as a navy zero.
 This time a question mark tells you exactly where the missing value belongs.
 Assume the other 14 dots and all eight check bits arrived intact.
 
-The sending sign shows five row parity bits on the right and three column parity bits along the bottom.
-The shutter hides the original image after transmission, leaving all eight bits visible.
-On the receiving sign, the orange number marks the parity bit to use.
+A shutter hides the original image after the train leaves.
+On the receiving sign, follow the orange arrows beside row 3 and below column B.
+They meet at the question mark on B3.
 
-![B3 is missing and the parity bit at the right of row 3 shows 1 in orange.](assets/relay-en.png)
+![Two arrows point to B3 on the receiver. The sender’s parity bits appear below the question.](assets/relay-en.png)
+
+Look for **Sent parity** below the question.
+Read the row bits from 1 to 5 and the column bits from A to C.
+In this example, the third bit under **Rows** is underlined.
 
 The check bit for row 3 is 1, which tells you there were an odd number of yellow dots.
 Both neighbors are yellow. A yellow B3 brings the total to three.
 XOR the check bit with the two known values and you get 1 ⊕ 1 ⊕ 1 = 1.
 
 If you pick the wrong color, compare the result of your calculation with the sender’s check bit.
-The correct choice also lets you check column B.
+When you restore B3, both arrows go out and you can check column B too.
 
 ### Read rows and columns in six examples
 
@@ -174,9 +178,9 @@ Use the **Example** menu to jump to any of the six examples.
 
 | Examples | Digit sent | Missing dot | Parity bit to read |
 |---|---|---|---|
-| 1 and 2 | 2 | B3, then B2 | 1 (odd) to the right of rows 3 and 2 |
-| 3 and 4 | 4, then 0 | A1, then B4 | 0 (even) to the right of rows 1 and 4 |
-| 5 and 6 | 1, then 9 | A3, then C2 | 0 (even) below column A, then 1 (odd) below column C |
+| 1 and 2 | 2 | B3, then B2 | 1 (odd) for rows 3 and 2 |
+| 3 and 4 | 4, then 0 | A1, then B4 | 0 (even) for rows 1 and 4 |
+| 5 and 6 | 1, then 9 | A3, then C2 | 0 (even) for column A, then 1 (odd) for column C |
 
 In examples 5 and 6, count the yellow dots among the four that arrived in the highlighted column.
 Once you restore the missing dot, check its row parity too.

@@ -46,26 +46,40 @@ function mountRelay(lang) {
       cell.append(document.createElement('i'));
       grid.append(cell);
     }
-    for (const strip of device.querySelectorAll('.rowChecks, .colChecks')) {
-      const count = strip.classList.contains('rowChecks') ? 5 : 3;
-      for(let i=0;i<count;i++) strip.append(document.createElement('b'));
+    for (const strip of device.querySelectorAll('.rows, .cols')) {
+      const count = strip.classList.contains('rows') ? 5 : 3;
+      for(let i=0;i<count;i++){
+        const lamp=document.createElement('i');
+        lamp.className='mark';
+        strip.append(lamp);
+      }
     }
   }
-  function board(id,bits,closed,record,focus,restored){
-    const {index,indices,check}=examples[current];
+  function showRecord(id,values,active){
+    const host=$(id);
+    host.setAttribute('aria-label',values.join(' '));
+    host.replaceChildren();
+    values.forEach((bit,i)=>{
+      const digit=document.createElement('b');
+      digit.textContent=bit;
+      if(i===active)digit.className='activeCheck';
+      host.append(digit);
+    });
+  }
+  function board(id,bits,closed,focus,restored){
+    const {index,indices,row,col}=examples[current];
     const el=$(id), grid=el.querySelector('.grid');
     const name=id==='sendStation'?t('送信駅','SENDER'):t('受信駅','RECEIVER');
     el.querySelector('.plate').textContent=name;
     grid.classList.toggle('closed',closed);
     grid.dataset.seal=t('送信済み','SENT');
     const readout=closed?grid.dataset.seal:bits?.length===15?bits.map(v=>v===null?'?':v).join('').match(/.../g).join(' '):t('受信待ち','Waiting');
-    // The shutter covers the original dots only. The check bits stay readable.
-    const checks = record ? t('　行のパリティ ', ' Row parity ') + record.slice(0,5).join(' ')
-      + t('　列のパリティ ', ' Column parity ') + record.slice(5).join(' ') : '';
-    el.setAttribute('aria-label',name+' '+readout+checks);
-    el.querySelectorAll('.rowChecks b, .colChecks b').forEach((badge,i)=>{
-      badge.textContent = record ? String(record[i]) : '–';
-      badge.className = !record ? 'waiting' : focus && i===check ? 'activeCheck' : '';
+    // Only a complete packet with one missing dot needs a pair of arrows.
+    const missing=bits.length===15 && bits[index]===null;
+    const arrows=missing?t('　矢印は'+label(row)+'と'+label(5+col),' Arrows at '+label(row)+' and '+label(5+col)):'';
+    el.setAttribute('aria-label',name+' '+readout+arrows);
+    el.querySelectorAll('.mark').forEach((lamp,i)=>{
+      lamp.classList.toggle('lit',missing && (i===row || i===5+col));
     });
     Array.from(grid.children).forEach((cell,i)=>{
       const v=closed?undefined:bits?.[i], lamp=cell.firstChild;
@@ -107,8 +121,8 @@ function mountRelay(lang) {
 
     document.title='HLO Parity Station | '+t('届かなかった1ビット','The missing bit');
     put('heading',t('届かなかった1ビットを復元する','Recover one missing bit'));
-    put('summary',t('発車標の右端は行、下端は列のパリティです。黄色が偶数枚なら0、奇数枚なら1です。',
-      'Row parity is on the right, column parity below. An even number of yellow dots gives 0, an odd number gives 1.'));
+    put('summary',t('受信駅の矢印は「？」の行と列を指します。黄色が偶数枚ならパリティは0、奇数枚なら1です。',
+      'Arrows point to the row and column of the missing dot. Parity is 0 for an even number of yellow dots and 1 for an odd number.'));
     const {digit,source,pos,column,indices,check,row,col,index}=examples[current];
     const traveling=step===1, quiz=step===2, done=step===3;
     const record=packet?.record ?? Erasures.checks(source);
@@ -122,8 +136,14 @@ function mountRelay(lang) {
     });
     picker.selectedIndex=current;
     picker.disabled=traveling;
-    board('sendStation',source,quiz||traveling,record,false,false);
-    board('receiveStation',done?solved:quiz?packet.data:[],false,quiz||done?record:null,quiz||done,done);
+    board('sendStation',source,quiz||traveling,false,false);
+    board('receiveStation',done?solved:quiz?packet.data:[],false,quiz||done,done);
+    put('recordLabel',t('送信時の記録','Sent parity'));
+    put('rowTitle',t('行','Rows'));
+    put('colTitle',t('列','Columns'));
+    const active=quiz||done?check:-1;
+    showRecord('rowRecord',record.slice(0,5),active);
+    showRecord('colRecord',record.slice(5),active-5);
     train();
     const checkLabel=line+t('の記録　',' · ')+target+t('（'+parity+'）',' ('+parity+')');
     put('way',wide.matches?[t('発車待ち','Ready'),t('送信中','Sending'),checkLabel,t('復元完了','Restored')][step]:quiz?pos:'');
@@ -145,14 +165,13 @@ function mountRelay(lang) {
       const count=known.reduce((sum,v)=>sum+v,0);
       const values=indices.map(i=>done?solved[i]:packet.data[i]);
       const other=column?row:5+col;
-      const side=column?t('下端','bottom'):t('右端','right');
       if(done){
         const total=count+solved[index];
         put('guide',t(line+'の黄色は'+total+'枚で'+parity+'です。'+label(other)+'のパリティも'+record[other]+'で、送信時の記録と一致します。',
           line+' now has '+total+' yellow '+(total===1?'dot':'dots')+' ('+parity+'). '+label(other)+' also matches its check bit of '+record[other]+'.'));
       }else{
-        put('guide',t(pos+'が未着です。'+line+'の'+side+'にある「'+target+'」は、送信時の黄色が'+parity+'枚だった印です。届いた黄色は'+count+'枚です。',
-          pos+' is missing. The '+target+' on the '+side+' means '+sentenceLine+' had an '+parity+' number of yellow dots. '+count+' yellow '+(count===1?'dot arrived.':'dots arrived.')));
+        put('guide',t(pos+'が未着です。'+line+'の記録は'+target+'なので、送信時の黄色は'+parity+'枚でした。届いた黄色は'+count+'枚です。',
+          pos+' is missing. The check bit for '+sentenceLine+' is '+target+', so it had an '+parity+' number of yellow dots. '+count+' yellow '+(count===1?'dot arrived.':'dots arrived.')));
       }
       if(wrongBit===null){
         put('line',line+t('　⊕ はXOR（エックスオア）',' · ⊕ means XOR (exclusive OR)'));
@@ -180,11 +199,10 @@ function mountRelay(lang) {
     put('action',done?next+' →':traveling?t('到着まで進める →','Skip to arrival →'):t('「'+digit+'」を送る →','Send “'+digit+'” →'));
     put('detailsTitle',t('パリティの計算と復元できる条件','Parity and the conditions for recovery'));
     put('numbers',t('検査用の8ビット','The eight check bits'));
-    put('record',t('行 ','Rows ')+record.slice(0,5).join('')+t('　列 ','  Columns ')+record.slice(5).join(''));
     put('calc',done?t(line+'の記録と届いた'+(indices.length-1)+'枚の値をXORで計算します。','XOR the check bit for '+sentenceLine+' with the '+(indices.length-1)+' known bits. ')+
       target+' ⊕ '+known.join(' ⊕ ')+' = '+solved[index]+t('。これが'+pos+'の値です。',' gives '+pos+'.'):
-      t('上から1〜5行目、左からA〜C列です。矢印は色が反転して検査が合わない場所を示します。ここでは未着の場所が「？」でわかるので、送信時のパリティを数字で表示します。',
-        'Rows run from 1 to 5 and columns from A to C. Arrows mark failed checks after bit flips. Here a ? locates the missing dot, and the numbers show the original parity bits.'));
+      t('行の記録は1行目から5行目、列の記録はA列からC列の順に並びます。未着が1枚なら、矢印が指す行と列のどちらの記録からも色を復元できます。',
+        'Read the row bits in order from 1 to 5 and the column bits from A to C. With only one dot missing, either indicated line is enough to recover its color.'));
     put('xorTip',t('普通の足し算では1＋1＝2です。XOR（⊕）は、1が偶数個なら0、奇数個なら1になります。1 ⊕ 1 ＝ 0で、そこにもう1個加えると0 ⊕ 1 ＝ 1です。','Ordinary addition gives 1 + 1 = 2. XOR (⊕) gives 0 for an even count of ones and 1 for an odd count. So 1 ⊕ 1 = 0, and one more 1 gives 0 ⊕ 1 = 1.'));
     put('condition',t('「？」と紺色の0の違い','A missing bit and a zero'));
     put('difference',t('「？」は値が届かず、場所だけがわかる状態です。紺色は0が届いた状態です。今回はほかの14枚と検査用の8ビットが正しく届くと仮定します。色が反転した場合には「？」が付かず、誤りの位置を探す必要があります。','A question mark locates a missing bit. Its value is unknown. Navy means a zero arrived. We assume the other 14 dots and all eight check bits arrived intact. If a bit flips, there is no question mark. You also need to locate the error.'));
@@ -217,7 +235,7 @@ function mountRelay(lang) {
       elapsed=Math.max(0,now-begin);
       const t=Math.min(1,elapsed/2200);
       progress=t*t*(3-2*t);train();
-      board('receiveStation',packet.data.slice(0,Math.floor(15*t)),false,null,false,false);
+      board('receiveStation',packet.data.slice(0,Math.floor(15*t)),false,false,false);
       if(t===1||reduce.matches)arrive();
       else frame=requestAnimationFrame(move);
     }
