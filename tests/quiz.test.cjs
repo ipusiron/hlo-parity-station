@@ -17,7 +17,7 @@ function expectedAnswers(other) {
     ["裏返った板が1枚だけとわかっているか", "Do we know that exactly one dot flipped?"],
     ["消せない", "No"],
     other ? ["C4", "C4"] : ["C5", "C5"],
-    ["直せる。1枚だけとわかっている", "Yes. Exactly one dot flipped."],
+    other ? ["A4", "A4"] : ["B5", "B5"],
     either
   ];
 }
@@ -184,5 +184,72 @@ test("水平・垂直の送信記録を固定し、問1と問2の解答に直結
       quiz.next();
     }
     quiz.next();
+  }
+});
+
+test("問5は黄の枚数と記録を区別し、初回と別例の矢印に一致する", () => {
+  const quiz = createQuiz();
+  for (const other of [false, true]) {
+    quiz.version = other;
+    const q = quiz.question(true, 4);
+    const received = flip(q.data, q.marks);
+    assert.deepEqual(q.trace, quiz.question(false, 4).trace);
+    const counts = q.trace.map(({axis, index, before, after, record, now}) => {
+      const horizontal = axis === "r";
+      const count = board => board.filter((bit, i) =>
+        bit && (horizontal ? Math.floor(i / 3) : i % 3) === index).length;
+      assert.equal(count(q.data), before);
+      assert.equal(count(received), after);
+      assert.equal(record, q.record[horizontal ? index : 5 + index]);
+      assert.equal(now, after % 2);
+      const mismatch = horizontal ? q.after.rows : q.after.cols;
+      assert.equal(mismatch.includes(index), record !== now);
+      return [axis, index, before, after];
+    });
+    assert.deepEqual(counts, other
+      ? [["r", 1, 2, 2], ["c", 0, 5, 4], ["c", 1, 2, 3]]
+      : [["r", 2, 3, 1], ["c", 0, 5, 4], ["c", 2, 5, 4]]);
+  }
+});
+
+test("問9は矢印の交点を自分で選ぶ。問10の受信板と検査記録は同じ", () => {
+  const quiz = createQuiz();
+  for (const other of [false, true]) {
+    quiz.version = other;
+    for (const ja of [true, false]) {
+      const q = quiz.question(ja, 8);
+      const next = quiz.question(ja, 9);
+      assert.deepEqual(q.data, next.data);
+      assert.deepEqual(q.record, next.record);
+      assert.ok(!q.title.includes(q.answers[0]) && !q.hint.includes(q.answers[0]));
+      const passing = q.answers.filter(coord => {
+        assert.match(coord, /^[ABC][1-5]$/);
+        const i = (Number(coord[1]) - 1) * 3 + "ABC".indexOf(coord[0]);
+        return checks(flip(q.data, [i])).join("") === q.record.join("");
+      });
+      assert.deepEqual(passing, [q.answers[0]]);
+    }
+  }
+});
+
+test("結果には候補を決め打ちせず、最後に解いた受信記録Bと矢印を残す", () => {
+  for (const repeatB of [false, true]) {
+    const quiz = createQuiz();
+    let last;
+    for (let round = 0; round < 2; round++) {
+      while (!quiz.ended) {
+        const n = quiz.queue[quiz.pos];
+        if (n === 9) last = quiz.question(true);
+        quiz.answer(round === 0 && n === (repeatB ? 9 : 4) ? 1 : 0);
+        quiz.next();
+      }
+      for (const ja of [true, false]) {
+        const board = quiz.resultBoard(ja);
+        assert.deepEqual(board.data, last.data);
+        assert.deepEqual(boardIndicators(board, false), boardIndicators(last, true));
+        assert.equal(board.arrows.pass, false);
+      }
+      quiz.next();
+    }
   }
 });

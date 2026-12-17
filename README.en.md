@@ -226,10 +226,11 @@ In question 4, decide whether both 2 and 5 could match the record with four dots
 A dash hides a check bit until you answer. A question mark means a data bit never arrived.
 
 For flipped dots, arrows mark rows and columns whose parity differs from the record.
-In question 5, predict which arrows will light up. The sign shows the result after you answer.
+In question 5, predict which arrows will light up. After you answer, compare the yellow counts before and after the flips and see which checks disagree with the original record.
 In question 6, only row 4 and column B have orange arrows.
 What should you check before pressing B4?
 
+In question 9, follow the arrows to locate the single flipped dot.
 In questions 4 and 10, you can open the two possible digit shapes and compare them with the received dots.
 Review missed questions with different examples while keeping your first score.
 
