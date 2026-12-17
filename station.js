@@ -389,8 +389,11 @@ const stationView = (() => {
       t('最初に3枚が裏返りました。実験1と同じように、矢印の交点を押してみましょう。','Three dots flipped in transit. Try pressing the intersection as in step 1.'),
       guide ? t('変わった3枚はA2、C2、A4です。矢印が指すC4は、送信時のままです。','A2, C2 and A4 changed. The arrows point to C4, which is still correct.') :
         t('交点の板を裏返せば、元の数字に戻るでしょうか？','Will flipping that dot restore the original?')];
+    if (data.same) return [
+      t('送った絵に戻せました。','You restored the original sign.'),
+      t('最初に裏返っていたのはA2、C2、A4の3枚です。矢印が交わっていたC4は、送ったときと同じ色でした。',
+        'A2, C2 and A4 were the three dots that flipped in transit. C4, where the arrows met, still had its original color.')];
     const retry = t('「やり直す」で最初の配置に戻すと、交点が1カ所でも修理を間違える例を試せます。','Restart to see how a single intersection can lead to a wrong repair.');
-    if (data.same) return [t('送った絵に戻せました。','You restored the original sign.'),retry];
     if (data.pass) {
       const last = state.history.at(-1);
       const direct = last && P.compare(state.sent,last.shown).changed.join() === corners.slice(0,3).join();
@@ -435,7 +438,8 @@ const stationView = (() => {
     const assist = guide ? guideOn() : t('ヒントを見る','Show hint');
     const {success} = data;
     const more = $('further');
-    const relayNext = mode === 3 && pass && !same;
+    // Step 04 can end with the original sign or a different sign that passes.
+    const relayNext = mode === 3 && pass;
     more.hidden = relayNext;
     $('drawJump').hidden = !relayNext;
     put('drawJump',t('自由実験へ →','Draw & test →'));
@@ -494,7 +498,7 @@ const stationView = (() => {
     put('extraHint',mode === 4 && !edit && guide && !success ?
       t('ヒント　好きな長方形を決め、その四隅の板だけを裏返しましょう。','Hint: Pick a rectangle and flip only its four corners.') : '');
     $('hint').dataset.cmd = success ? 'theory' : 'guide';
-    const complete = mode === 0 && same || mode === 3 && pass && !same || success;
+    const complete = (mode === 0 && same) || relayNext || success;
     put('toResults', edit ? t('下絵・送信へ ↓','Draw & send ↓') :
       mode === 1 ? t('計算を見る ↓','See calculation ↓') :
       complete && mode !== 4 ? t('答え合わせ・次へ ↓','Results & next ↓') : t('判定を見る ↓','See results ↓'));

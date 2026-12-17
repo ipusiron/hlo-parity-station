@@ -276,6 +276,9 @@ main.wrap{container:station-layout / inline-size}
   .actions:has(#hint:not([hidden])){grid-template-columns:minmax(6rem,34%) minmax(0,1fr)}
   #hint:not([hidden]) + #action{grid-column:1/-1}
 }
+@container results (width < 20rem){
+  #action[data-cmd="relay"]{grid-column:1/-1}
+}
 #rules{grid-column:1/-1;margin:0;padding:0 .88rem;background:var(--bg);border-radius:.5rem;border:1px solid var(--edge);font-size:.95rem}
 #rules div{padding:.7rem 0}
 #rules div+div{border-top:1px dashed var(--edge)}

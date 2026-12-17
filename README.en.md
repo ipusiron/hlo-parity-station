@@ -25,7 +25,7 @@ You can also open index.html directly from your local copy.
 Use **EN** or **日本語** at the top right to switch languages.
 The menu below the title lists steps 01 through 06. On a small screen, tap the current activity to open the list.
 
-After pressing C4 in step 04, choose **05 Two stations**.
+In step 04, choose **05 Two stations** either after pressing C4 to see “5” pass the checks or after restoring the original “2”.
 Recover the missing dot and select **06 Quiz**.
 To revisit the sign, choose **Back to Step 05** in the quiz, then **Back to Step 04** in the transmission experiment.
 You can resume an experiment or a quiz in the same tab until you reload the page.
