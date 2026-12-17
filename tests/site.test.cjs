@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { readFileSync, existsSync, readdirSync } = require("node:fs");
 const { join } = require("node:path");
 const { Script } = require("node:vm");
+const { createHash } = require("node:crypto");
 const root = join(__dirname, "..");
 const read = name => readFileSync(join(root, name), "utf8");
 const base = "https://ipusiron.github.io/hlo-parity-station/";
@@ -26,10 +27,27 @@ function localTarget(path) {
   assert.ok(readdirSync(join(root, ...parts)).includes(last), "Check case of " + target);
 }
 
+// Each entry and the quiz assets must switch to the same fresh cache key.
+const quizFiles = ["navigation.js", "quiz.js", "quiz.css"];
+const digest = createHash("sha256");
+for (const file of quizFiles) digest.update(readFileSync(join(root, file)));
+const revision = digest.digest("hex").slice(0, 12);
+
+test("確認問題と画面切り替えの変更時に古いファイルを再利用しない", () => {
+  for (const name of pages) {
+    const html = read(name + ".html");
+    for (const file of name === "index" ? quizFiles : ["navigation.js"]) {
+      const attr = file.endsWith(".js") ? "src" : "href";
+      const expected = attr + '="' + file + '?v=' + revision + '"';
+      assert.ok(html.includes(expected), name + ".html needs " + expected);
+    }
+  }
+});
+
 for (const name of pages) {
   test(name + ".html loads local files in dependency order and keeps the offline policy", () => {
     const html = read(name + ".html");
-    const scripts = Array.from(html.matchAll(/<script defer src="([^"]+)\.js"><\/script>/g), m => m[1]);
+    const scripts = Array.from(html.matchAll(/<script defer src="([^"?]+)\.js(?:\?v=[a-f0-9]{12})?"><\/script>/g), m => m[1]);
     assert.deepEqual(scripts, dependencies[name]);
     assert.equal(html.match(/<script\b/g).length, scripts.length);
     for (const file of scripts) new Script(read(file + ".js"), {filename: file + ".js"});
@@ -93,14 +111,19 @@ test("Old activity URLs select the correct panel and forward only the language",
     const activity = html.match(/<body data-activity="([a-z]+)">/)[1];
     assert.equal(activity, screen);
     assert.ok(shell.includes('<template id="view-' + screen + '">'));
-    assert.ok(shell.includes('href="' + screen + '.css"'));
+    const style = screen + ".css" + (screen === "quiz" ? "?v=" + revision : "");
+    assert.ok(shell.includes('href="' + style + '"'));
     for (const lang of ["ja", "en"]) {
-      let newURL;
-      script.runInNewContext({
-        document: {body: {dataset: {activity}}}, URLSearchParams,
-        location: {search: "?lang=" + lang + "&other=abc", replace: value => {newURL = value;}}
-      });
-      assert.equal(newURL, "index.html?lang=" + lang + "#" + screen);
+      for (const version of ["", revision]) {
+        const src = "navigation.js" + (version ? "?v=" + version : "");
+        let newURL;
+        script.runInNewContext({
+          document: {body: {dataset: {activity}}, currentScript: {getAttribute: () => src}}, URLSearchParams,
+          location: {search: "?lang=" + lang + "&v=000000000000&other=abc", replace: value => {newURL = value;}}
+        });
+        const suffix = version ? "&v=" + version : "";
+        assert.equal(newURL, "index.html?lang=" + lang + suffix + "#" + screen);
+      }
     }
   }
 });
