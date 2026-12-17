@@ -19,21 +19,21 @@
   <meta property="og:image:alt" content="HLO Parity Station　2番線と5番線の発車標">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=d1ca70c4ecdb">
-  <link rel="stylesheet" href="relay.css?v=d1ca70c4ecdb">
-  <link rel="stylesheet" href="recovery.css?v=d1ca70c4ecdb">
-  <link rel="stylesheet" href="quiz.css?v=d1ca70c4ecdb">
-  <script defer src="core.js?v=d1ca70c4ecdb"></script>
-  <script defer src="erasures.js?v=d1ca70c4ecdb"></script>
-  <script defer src="enamel.js?v=d1ca70c4ecdb"></script>
-  <script defer src="model.js?v=d1ca70c4ecdb"></script>
-  <script defer src="viewer.js?v=d1ca70c4ecdb"></script>
-  <script defer src="text-parity.js?v=d1ca70c4ecdb"></script>
-  <script defer src="station.js?v=d1ca70c4ecdb"></script>
-  <script defer src="relay.js?v=d1ca70c4ecdb"></script>
-  <script defer src="recovery.js?v=d1ca70c4ecdb"></script>
-  <script defer src="quiz.js?v=d1ca70c4ecdb"></script>
-  <script defer src="navigation.js?v=d1ca70c4ecdb"></script>
+  <link rel="stylesheet" href="style.css?v=6e908746477a">
+  <link rel="stylesheet" href="relay.css?v=6e908746477a">
+  <link rel="stylesheet" href="recovery.css?v=6e908746477a">
+  <link rel="stylesheet" href="quiz.css?v=6e908746477a">
+  <script defer src="core.js?v=6e908746477a"></script>
+  <script defer src="erasures.js?v=6e908746477a"></script>
+  <script defer src="enamel.js?v=6e908746477a"></script>
+  <script defer src="model.js?v=6e908746477a"></script>
+  <script defer src="viewer.js?v=6e908746477a"></script>
+  <script defer src="text-parity.js?v=6e908746477a"></script>
+  <script defer src="station.js?v=6e908746477a"></script>
+  <script defer src="relay.js?v=6e908746477a"></script>
+  <script defer src="recovery.js?v=6e908746477a"></script>
+  <script defer src="quiz.js?v=6e908746477a"></script>
+  <script defer src="navigation.js?v=6e908746477a"></script>
 </head>
 <body>
   <header>
@@ -188,6 +188,42 @@
       <a href="https://github.com/ipusiron" target="_blank" rel="noopener noreferrer" lang="en">GitHub · IPUSIRON ↗</a>
     </div>
   </footer>
+  <!-- A carriage has eight windows. station.js fills them from the sent packet. -->
+  <template id="parityCar">
+    <svg viewBox="0 0 252 106" aria-hidden="true" focusable="false">
+      <g fill="#626859">
+        <path d="M0 98h252v4H0zM0 104h252v2H0z"/>
+        <path d="M0 101h252" stroke="#d2a763" stroke-width="2" stroke-dasharray="4 10"/>
+      </g>
+      <g fill="#233d3e">
+        <path d="M0 76h252v6H0zM32 82h188v6H32zM86 87h31v7H86zM126 87h39v7h-39z"/>
+        <path d="M30 88h41m110 0h41" stroke="#12292e" stroke-width="6"/>
+        <g stroke="#10282e" stroke-width="2">
+          <circle cx="36" cy="90" r="7"/><circle cx="65" cy="90" r="7"/>
+          <circle cx="187" cy="90" r="7"/><circle cx="216" cy="90" r="7"/>
+        </g>
+        <path d="M36 90h29m122 0h29" stroke="#9ca093" stroke-width="4"/>
+      </g>
+      <g stroke="#304d4a" stroke-width="2">
+        <path d="M46 19 63 5M80 19 63 5M46 19h34M51 5h24"/>
+        <path d="M108 23v-9h26v9m13 0v-9h26v9m19 0v-7h24v7" fill="#819187"/>
+        <path d="M7 32q1-12 15-12h208q14 0 15 12" fill="#a5afa3"/>
+      </g>
+      <rect x="4" y="26" width="244" height="57" rx="5" fill="#114d4e" stroke="#102f34" stroke-width="2"/>
+      <path d="M5 31q0-4 4-4h234q4 0 4 4v32H5z" fill="#ffe7b5"/>
+      <path d="M5 62h242v7H5z" fill="#e7642c"/>
+      <path d="M5 69h242" stroke="#ffac58" stroke-width="2"/>
+      <path d="M26 32h200v28H26z" fill="#102b32"/>
+      <path d="M51 33v26m25 0V33m25 0v26m25 0V33m25 0v26m25 0V33m25 0v26" stroke="#849589"/>
+      <g stroke="#4c6052" stroke-width="1.5">
+        <path d="M9 80V33h13v47zM230 80V33h13v47z"/>
+        <path d="M11 36h9v20h-9zM232 36h9v20h-9z" fill="#2b6462"/>
+        <path d="m12 48 7-8m214 8 7-8" stroke="#7eb1a2"/>
+      </g>
+      <path d="M31 76h24m142 0h24" stroke="#658680" stroke-width="4" stroke-dasharray="2 3"/>
+      <rect x="115" y="74" width="22" height="4" rx="1" fill="#ffd696"/>
+    </svg>
+  </template>
   <template id="view-relay">
   <div id="relay">
     <div class="lead">

@@ -302,6 +302,62 @@ footer a,.theory a{display:inline-flex;align-items:center;min-height:44px;font-s
 #text-parity span{display:inline-block;max-width:100%}
 #text-parity{scroll-margin-top:.65rem;text-wrap:balance}
 .theory h4{color:var(--teal);font-size:1.04rem;margin:1.1rem 0 .3rem}
+/* The two ways to send a 2, and the three parts of the packet. */
+.digit-figure,.packet-figure{margin:1rem 0;border:1px solid var(--edge);border-radius:.65rem;background:var(--bg);break-inside:avoid}
+.digit-figure{display:grid;grid-template-columns:4fr 5fr}
+.digit-side{display:grid;justify-items:center;align-content:space-between;gap:.6rem;padding:.85rem .55rem;text-align:center}
+.digit-side+.digit-side{border-left:1px dashed var(--edge)}
+.digit-side strong,.packet-figure figcaption{color:var(--teal);font-weight:700}
+.digit-figure figcaption,.car-key{color:var(--mute);font-size:.92rem;padding:.6rem .85rem;line-height:1.6;border-top:1px dashed var(--edge)}
+.digit-figure figcaption{grid-column:1/-1}
+.digit-sign{display:flex;align-items:center}
+.digit-panel{display:grid;grid-template-columns:repeat(3,1.46rem);gap:1px;padding:.52rem .72rem;border-radius:.52rem;
+  background:linear-gradient(#081d20 0 0) center/4.65rem 7.8rem no-repeat,linear-gradient(140deg,#386962,#124345);
+  border:2px solid #092e32;box-shadow:inset 0 0 0 2px #ffffff45,0 3px #062a2a,0 5px 6px #08252626}
+.digit-panel i{width:1.46rem;aspect-ratio:1;border:1px solid #243c3d;
+  background:radial-gradient(circle,#20343d 53%,#62787c 57%,transparent 62%),linear-gradient(transparent 45%,#927045 45% 55%,transparent 55%)}
+.digit-panel .yellow{background:radial-gradient(circle at 50% 47%,#ffe882,#ffca32 55%,#ffe38a 58%,transparent 62%),linear-gradient(transparent 45%,#927045 45% 55%,transparent 55%)}
+.digit-rows b{display:flex;align-items:center;gap:.6rem;letter-spacing:.2em;font:700 1.08rem/calc(1.46rem + 1px) Consolas,monospace}
+.digit-rows b::before{content:"";width:1.65rem;border-top:1px dashed var(--mute)}
+.ascii-ticket{display:flex;align-items:center;justify-content:center;transform:rotate(-3deg);padding:.32rem .72rem;
+  background:repeating-linear-gradient(120deg,#cda26920 0 1px,transparent 1px 4px),#ffe0a4;color:#162f34;
+  border:1px solid #bc793b;box-shadow:inset 0 0 0 3px #ffdfa6,inset 0 0 0 4px #944c27,0 .18rem .18rem #18373730;
+  font:900 2.8rem/1 Georgia,serif;margin:.35rem 0}
+.ascii-ticket>b{padding:0 .84rem 0 .48rem;color:#96310f}
+.ascii-ticket div{border-left:2px dashed #ab572b;padding:.1rem .4rem .1rem .82rem;font-size:1.74rem}
+.ascii-ticket small{display:block;font:700 .73rem/1.3 system-ui,sans-serif;letter-spacing:.11em}
+.ascii-bits{display:grid;width:min(100%,17rem);grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;color:var(--text);padding-bottom:1.3rem}
+.ascii-bits b{position:relative;border-radius:.2rem;background:var(--paper);font:bold 1.1rem/1.7 Consolas,monospace}
+.ascii-bits b.set-bit{background:var(--star);color:#102b32}
+.ascii-bits small{position:absolute;inset:100% 0 auto;color:var(--rust);font:700 .86rem/1.6 Consolas,monospace}
+.packet-figure figcaption{display:flex;justify-content:center;gap:.15rem .7rem;flex-wrap:wrap;padding:.72rem .5rem .65rem;text-align:center}
+.packet-figure figcaption span{color:var(--rust)}
+.packet-train{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0 .45rem .7rem;list-style:none}
+.car-label{display:flex;align-items:center;justify-content:center;gap:.38rem;flex-wrap:wrap;line-height:1.4;font-size:.92rem}
+.car-label b{border-radius:50%;width:1.38rem;line-height:1.38rem;background:var(--teal);color:var(--paper);text-align:center}
+.packet-car{position:relative;container-type:inline-size;margin-top:.3rem}
+.packet-car svg{display:block;width:100%;height:auto;stroke:none;stroke-width:1;fill:none;stroke-linecap:butt}
+.car-windows{position:absolute;inset:30.19% 10.32% 43.4%;display:grid;grid-template-columns:repeat(8,1fr);
+  place-items:center;color:#fff8d8;font:700 7.4cqw/1 Consolas,monospace}
+.car-windows .set-bit{color:#ffda55}
+.car-windows .space-char{font:700 5.8cqw/1 Arial,sans-serif;color:#102b32;background:#ffda55;padding:.35em .08em;border-radius:.16em}
+@media(max-width:45rem){
+  .packet-train{grid-template-columns:1fr;gap:.65rem;padding-inline:.5rem}
+  .packet-train li{display:grid;grid-template-columns:9rem minmax(0,19rem);align-items:center;justify-content:center}
+  .car-label{display:grid;grid-template-columns:auto 1fr}
+  .car-label span{grid-column:2}
+}
+@media(max-width:34rem){
+  .digit-figure{grid-template-columns:1fr}
+  .digit-side+.digit-side{border-left:0;border-top:1px dashed var(--edge)}
+  .packet-train li{grid-template-columns:min(100%,18rem)}
+  .car-label{display:flex}
+}
+@media(forced-colors:active){
+  .digit-panel,.packet-car,.ascii-ticket{forced-color-adjust:none}
+  .ascii-bits .set-bit{text-decoration:underline}
+}
+@media print{.digit-figure,.packet-figure{print-color-adjust:exact}}
 .byte-figure{margin:1rem auto;padding:.85rem;background:var(--bg);border:1px solid var(--edge);border-radius:.65rem}
 .byte-figure label{display:flex;align-items:center;flex-wrap:wrap;font-weight:700;gap:.25rem .75rem}
 .byte-figure select{flex:1 1 14rem;min-height:44px;padding-inline:.35rem}
