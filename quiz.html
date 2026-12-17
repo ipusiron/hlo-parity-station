@@ -19,51 +19,10 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="HLO Parity Station　2番線と5番線の発車標">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="quiz.css">
-  <script defer src="core.js"></script>
-  <script defer src="enamel.js"></script>
-  <script defer src="quiz.js"></script>
+  <script defer src="navigation.js"></script>
 </head>
-<body>
-  <header><div class="bar wrap">
-    <a class="brand" id="back" href="index.html">← HLO Parity Station</a>
-    <button id="language" lang="en">EN</button>
-  </div></header>
-  <main class="wrap">
-    <noscript>JavaScriptを有効にしてください。 Enable JavaScript to try the quiz.</noscript>
-    <div id="titlebar"><h1 id="heading"></h1><span id="counter"></span></div>
-    <div id="track" aria-hidden="true"></div>
-    <section id="quiz" aria-labelledby="heading">
-      <div class="case" id="sendStation" role="img">
-        <canvas id="surface" width="952" height="944" aria-hidden="true"></canvas>
-        <i class="bolt nw"></i><i class="bolt ne"></i><i class="bolt sw"></i><i class="bolt se"></i>
-        <div class="station"><span id="caption"></span></div>
-        <div class="board">
-          <div class="clabels"><b>A</b><b>B</b><b>C</b></div>
-          <div class="rlabels"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div>
-          <div class="dots"></div><div class="rows"></div><div class="cols"></div>
-        </div>
-        <div class="grille"><span>HLO–138</span></div>
-      </div>
-      <article id="card" class="ticket">
-        <div id="meta"></div>
-        <h2 id="question" tabindex="-1" aria-describedby="guide"></h2>
-        <p id="guide"></p>
-        <details id="patterns" hidden>
-          <summary id="patternTitle"></summary>
-          <div id="originals" class="pair"></div>
-        </details>
-        <div id="answers"></div>
-        <div id="explain" tabindex="-1" hidden>
-          <strong id="outcome"></strong><p id="reason"></p>
-          <div id="compare" class="pair" hidden></div>
-        </div>
-        <button id="next" class="primary" hidden></button>
-        <a id="textExample" target="_blank" rel="noopener noreferrer" hidden></a>
-      </article>
-    </section>
-    <p id="note"></p>
-  </main>
+<body data-activity="quiz">
+  <p><a href="index.html#quiz">HLO Parity Station</a></p>
+  <noscript>JavaScriptを有効にしてください。 Enable JavaScript to use this activity.</noscript>
 </body>
 </html>

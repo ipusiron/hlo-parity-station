@@ -19,57 +19,10 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="HLO Parity Station　2番線と5番線の発車標">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="recovery.css">
-  <script defer src="core.js"></script>
-  <script defer src="erasures.js"></script>
-  <script defer src="enamel.js"></script>
-  <script defer src="recovery.js"></script>
+  <script defer src="navigation.js"></script>
 </head>
-<body>
-  <header><div class="bar wrap">
-    <a class="brand" id="back" href="index.html">← HLO Parity Station</a>
-    <button id="lang" lang="en">EN</button>
-  </div></header>
-  <main class="wrap">
-    <noscript>JavaScriptを有効にしてください。 Enable JavaScript to try this activity.</noscript>
-    <h1 id="heading">水平・垂直パリティで復元できる？</h1>
-    <p id="intro"></p>
-    <div class="navigation">
-      <label for="example"><span id="which"></span><select id="example"></select></label>
-      <a id="oneBit" href="relay.html"></a>
-    </div>
-    <div class="work">
-      <section class="case" aria-labelledby="caption">
-        <canvas id="surface" width="952" height="944" aria-hidden="true"></canvas>
-        <i class="bolt nw"></i><i class="bolt ne"></i><i class="bolt sw"></i><i class="bolt se"></i>
-        <h2 class="station"><span id="caption"></span></h2>
-        <div id="received" role="img"></div>
-        <div class="grille"><span>HLO–138</span></div>
-      </section>
-      <section class="ticket" aria-labelledby="question">
-        <div id="stamp"></div>
-        <h2 id="question"></h2>
-        <div id="info" aria-live="polite" aria-atomic="true">
-          <strong id="finding"></strong>
-          <p id="why"></p>
-          <p id="math"></p>
-        </div>
-        <div id="options" class="pair" hidden></div>
-        <div id="guesses"><button id="only"></button><button id="many"></button></div>
-        <div id="colors" role="group" aria-labelledby="question" aria-describedby="why" hidden>
-          <button id="navy"></button><button id="yellow"></button>
-        </div>
-        <button id="advance" class="primary" hidden></button>
-        <button id="reset" hidden></button>
-        <a id="oneBitAfter" href="relay.html" hidden></a>
-      </section>
-    </div>
-    <details>
-      <summary id="help"></summary>
-      <p id="how"></p>
-      <p id="limit"></p>
-    </details>
-  </main>
+<body data-activity="recovery">
+  <p><a href="index.html#recovery">HLO Parity Station</a></p>
+  <noscript>JavaScriptを有効にしてください。 Enable JavaScript to use this activity.</noscript>
 </body>
 </html>
