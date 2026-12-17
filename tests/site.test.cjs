@@ -27,16 +27,30 @@ function localTarget(path) {
   assert.ok(readdirSync(join(root, ...parts)).includes(last), "Check case of " + target);
 }
 
-// Each entry and the quiz assets must switch to the same fresh cache key.
-const quizFiles = ["navigation.js", "quiz.js", "quiz.css"];
+test("05の両駅に共通の矢印用ランプを置き、送信時の記録は設問に添える", () => {
+  const html = read("index.html");
+  const relay = html.match(/<template id="view-relay">([\s\S]*?)<\/template>/)[1];
+  for (const id of ["sendStation", "receiveStation"]) {
+    const panel = relay.split('id="' + id + '"')[1].split('class="foot"')[0];
+    assert.match(panel, /class="rows"/);
+    assert.match(panel, /class="cols"/);
+    assert.doesNotMatch(panel, /rowChecks|colChecks|rowRecord|colRecord/);
+  }
+  const message = relay.split('id="transfer"')[1].split('id="error"')[0];
+  assert.match(message, /id="rowRecord"/);
+  assert.match(message, /id="colRecord"/);
+});
+
+// Each entry and the relay and quiz assets must switch to the same fresh cache key.
+const versionedFiles = ["navigation.js", "quiz.js", "quiz.css", "relay.js", "relay.css"];
 const digest = createHash("sha256");
-for (const file of quizFiles) digest.update(readFileSync(join(root, file)));
+for (const file of versionedFiles) digest.update(readFileSync(join(root, file)));
 const revision = digest.digest("hex").slice(0, 12);
 
-test("確認問題と画面切り替えの変更時に古いファイルを再利用しない", () => {
+test("通信実験・確認問題・画面切り替えの変更時に古いファイルを再利用しない", () => {
   for (const name of pages) {
     const html = read(name + ".html");
-    for (const file of name === "index" ? quizFiles : ["navigation.js"]) {
+    for (const file of name === "index" ? versionedFiles : ["navigation.js"]) {
       const attr = file.endsWith(".js") ? "src" : "href";
       const expected = attr + '="' + file + '?v=' + revision + '"';
       assert.ok(html.includes(expected), name + ".html needs " + expected);
@@ -111,7 +125,7 @@ test("Old activity URLs select the correct panel and forward only the language",
     const activity = html.match(/<body data-activity="([a-z]+)">/)[1];
     assert.equal(activity, screen);
     assert.ok(shell.includes('<template id="view-' + screen + '">'));
-    const style = screen + ".css" + (screen === "quiz" ? "?v=" + revision : "");
+    const style = screen + ".css" + (versionedFiles.includes(screen + ".css") ? "?v=" + revision : "");
     assert.ok(shell.includes('href="' + style + '"'));
     for (const lang of ["ja", "en"]) {
       for (const version of ["", revision]) {
