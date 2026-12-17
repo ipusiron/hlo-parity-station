@@ -198,6 +198,7 @@ h2{line-height:1.35;font-size:clamp(1.33rem,2.2vw,1.72rem)}
 #comparison strong{white-space:nowrap}
 #comparison.different{background:#ffebd9;color:#8b320e}
 .grille{display:flex;align-items:center;justify-content:center;gap:1.3rem;margin-top:.35rem;color:#bdc9bc}
+.board ~ .grille{margin-top:clamp(.75rem,calc(var(--tile)*.27),1rem)}
 .grille::before,.grille::after{content:"";height:1rem;width:15%;background:repeating-linear-gradient(90deg,#0008 0 3px,#ffffff30 3px 4px,transparent 4px 7px);border-radius:2px}
 .toolbar{display:flex;gap:.7rem;width:min(100%,30rem)}
 .toolbar button{flex:1;padding:.4rem .25rem}
