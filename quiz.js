@@ -323,7 +323,7 @@ const mountQuiz = (() => {
      document.documentElement.lang=ja?'ja':'en';
      $('textExample').hidden=!ended;
      $('textExample').href='index.html?lang='+document.documentElement.lang+'#text-parity';
-     put('textExample',t('発展解説　「TRACK 02」を送るには？ →','Next · How can we send “TRACK 02”? →'));
+     put('textExample',t('発展解説　「TRACK 02」を送るには？ →','Next · How can we send “TRACK 02”? →'));
      document.title='HLO Parity Station | '+t('06　確認10問','06　Quiz');
      put('counter',ended?t('結果','Result'):(round?t('復習 ','Retry '):t('問 ','Q '))+(pos+1)+' / '+queue.length);
      $('track').replaceChildren();
@@ -345,7 +345,7 @@ const mountQuiz = (() => {
        $('counter').append(t('　初回の正解　','　First attempt　')+initialScore+' / 10');
        put('question',missed.length?t('あと'+missed.length+'問を別の例で確認','Revisit '+missed.length+(missed.length===1?' question':' questions')+' with new examples'):(round?t('復習を終えました','Review complete'):t('全10問に正解しました','All ten answered correctly')));
        put('guide',missed.length?t('復習する内容　','Topics to revisit　')+missed.map(i=>quiz.question(ja,i).topic).filter((s,i,a)=>a.indexOf(s)===i).join(' · '):t('受信記録Bでは、矢印が縦と横に1本ずつ出ています。交点をすぐに直せないのはなぜでしょう。1枚と3枚の例を使って説明してください。','Record B shows one arrow in each direction. Why might flipping the dot at the intersection be a mistake? Explain using the one-flip and three-flip examples.'));
-       put('next',missed.length?t('間違えた問題を別の例で解く →','Retry missed topics →'):t('別の例で10問に挑戦 →','Try ten more →'));
+       put('next',missed.length?t('間違えた問題を別の例で解く →','Retry missed topics →'):t('別の例で10問に挑戦 →','Try ten more →'));
      }else{
        if(answered && n===0)q.hint=t('「–」の位置にパリティが出ました。','The hidden parity bit is now visible.');
        if(answered && n===1)q.hint=q.solution;
@@ -388,7 +388,7 @@ const mountQuiz = (() => {
          put('reason',q.why);
          if(q.trace)showCounts(q.trace);
          if(n===9||n===3)compareCards(n===3);
-         put('next',pos+1===queue.length?t('結果を見る →','See results →'):t('次の問題へ →','Next question →'));
+         put('next',pos+1===queue.length?t('結果を見る →','See results →'):t('次の問題へ →','Next question →'));
        }
      }
      if(focus){

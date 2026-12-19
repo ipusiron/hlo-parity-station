@@ -99,9 +99,9 @@ function mountRelay(lang) {
   function draw(){
     document.documentElement.lang=ja?'ja':'en';
     $('moreMissing').href = 'recovery.html?lang=' + document.documentElement.lang;
-    put('moreMissing',t('4枚が届かなかったら？ →','What if four dots go missing? →'));
+    put('moreMissing',t('4枚が届かなかったら？ →','What if four dots go missing? →'));
     $('toQuiz').href = 'quiz.html?lang=' + document.documentElement.lang;
-    put('toQuiz',t('06 確認10問へ →','06 Quiz →'));
+    put('toQuiz',t('06 確認10問へ →','06 Quiz →'));
 
     document.title='HLO Parity Station | '+t('届かなかった1ビット','The missing bit');
     put('heading',t('届かなかった1ビットを復元する','Recover one missing bit'));
@@ -176,7 +176,7 @@ function mountRelay(lang) {
     $('zero').querySelector('span').textContent=t('紺色  0','Navy  0');
     $('one').querySelector('span').textContent=t('黄色  1','Yellow  1');
     const next=last?t('例1をもう一度送る','Send example 1 again'):t('次の例を送る','Send next example');
-    put('action',done?next+' →':traveling?t('到着まで進める →','Skip to arrival →'):t('「'+digit+'」を送る →','Send “'+digit+'” →'));
+    put('action',done?next+' →':traveling?t('到着まで進める →','Skip to arrival →'):t('「'+digit+'」を送る →','Send “'+digit+'” →'));
     put('detailsTitle',t('パリティの計算と復元できる条件','Parity and the conditions for recovery'));
     put('numbers',t('検査用の8ビット','The eight check bits'));
     put('calc',done?t(line+'の記録と届いた'+(indices.length-1)+'枚の値をXORで計算します。','XOR the check bit for '+sentenceLine+' with the '+(indices.length-1)+' known bits. ')+

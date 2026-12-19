@@ -189,7 +189,7 @@ const stationView = (() => {
     document.title = 'HLO Parity Station | ' + t('発車標で学ぶ誤り検出', 'Find errors on a station sign');
     localizeHeader();
     headerChanged = false;
-    put('textJump',t('「TRACK 02」を送るには？ →','How can we send “TRACK 02”? →'));
+    put('textJump',t('「TRACK 02」を送るには？ →','How can we send “TRACK 02”? →'));
     $('undo').querySelector('span').textContent = t('1手戻す','Undo');
     $('view3d').querySelector('span').textContent = t('立体で見る','3D view');
     put('caption',stationCaptions[lang]);
@@ -442,13 +442,13 @@ const stationView = (() => {
     const relayNext = mode === 3 && pass;
     more.hidden = relayNext;
     $('drawJump').hidden = !relayNext;
-    put('drawJump',t('自由実験へ →','Draw & test →'));
+    put('drawJump',t('自由実験へ →','Draw & test →'));
     $('explore').hidden = mode !== 1 && mode !== 3;
     $('textJump').hidden = mode !== 3;
     if (!$('explore').hidden) {
       more.href = (mode === 1 ? 'relay' : 'quiz') + '.html?lang=' + t('ja','en');
-      more.textContent = mode === 1 ? t('2駅で欠けた1枚を復元する →','Restore a missing dot between stations →') :
-        t('06　確認10問に挑戦する →','06　Take the 10-question quiz →');
+      more.textContent = mode === 1 ? t('2駅で欠けた1枚を復元する →','Restore a missing dot between stations →') :
+        t('06　確認10問に挑戦する →','06　Take the 10-question quiz →');
     }
     if (mode === 0) {
       prompt = same ? t('修理できました！ 送った数字は「2」。横と縦の矢印が両方とも消えました。','Fixed! The original number was 2. Both arrows disappeared.') :
@@ -457,7 +457,7 @@ const stationView = (() => {
       text = same ? t('1枚だけが違うときは、矢印が指す行と列の交点が誤りの場所です。','With exactly one wrong dot, the two arrows pinpoint its location.') :
         guide ? t('上から3行目、左から2列目のB3です。紺色の板を押すと黄色に変わります。','Find B3, the middle dot in the third row. Press it to turn it yellow.') :
         t('小さな板は送信時の記録です。今の偶奇と違うところに矢印が点きます。','Small dots store the original parity. Only a mismatch lights an arrow.');
-      if (same) next = t('次へ　検査のしくみ →','Next · Parity check →');
+      if (same) next = t('次へ　検査のしくみ →','Next · Parity check →');
       else if (pristine) { next = assist; command = 'guide'; }
       else { next = last; command = 'reset'; }
     } else if (mode === 1) {
@@ -465,7 +465,7 @@ const stationView = (() => {
       text = guide ? '' :
         t('黄色が偶数枚なら0、奇数枚なら1です。⊕（XOR）はこの偶奇を求める計算に使います。','An even number of yellow dots gives 0 and an odd number gives 1. Use ⊕ (XOR) to calculate this parity.');
       hint = guide ? t('計算を閉じる','Hide XOR') : t('XOR（⊕）の計算','How XOR (⊕) works');
-      next = t('次へ　2から5へ →','Next · 2 to 5 →');
+      next = t('次へ　2から5へ →','Next · 2 to 5 →');
     } else if (mode === 2) {
       const left = data.remaining.length;
       prompt = success ? t('2番線が5番線に変わりました。','The sign now shows platform 5.') :
@@ -473,7 +473,7 @@ const stationView = (() => {
         t('「5」まであと' + left + '枚。白い点線の板を裏返してください。',
           left === 1 ? 'Flip the last outlined dot to make a 5.' : 'Flip the ' + left + ' outlined dots to make a 5.');
       text = fiveAdvice(data);
-      if (success) next = t('次へ　修理の落とし穴 →','Next · Repair trap →');
+      if (success) next = t('次へ　修理の落とし穴 →','Next · Repair trap →');
       else {
         next = left === 1 ? t(coord(data.remaining[0]) + 'を裏返す','Flip ' + coord(data.remaining[0])) :
           t(left + '枚をまとめて裏返す','Flip all ' + left + ' at once');
@@ -481,7 +481,7 @@ const stationView = (() => {
       }
     } else if (mode === 3) {
       [prompt,text] = trapAdvice(data,guide);
-      if (relayNext) { next = t('05 2駅で通信実験へ →','05 Two stations →'); command = 'relay'; }
+      if (relayNext) { next = t('05 2駅で通信実験へ →','05 Two stations →'); command = 'relay'; }
       else if (changed.join() === corners.slice(0,3).join()) { next = assist; command = 'guide'; }
       else { next = last; command = 'reset'; }
     } else {
@@ -492,7 +492,7 @@ const stationView = (() => {
         [prompt,text] = sandboxAdvice(data);
         hint = success ? t('原理解説へ','How it works') : assist;
       }
-      next = edit ? t('この絵を送る →','Send this sign →') : t('元の絵を編集','Edit original');
+      next = edit ? t('この絵を送る →','Send this sign →') : t('元の絵を編集','Edit original');
       command = edit ? 'send' : 'edit';
     }
     put('extraHint',mode === 4 && !edit && guide && !success ?
@@ -987,10 +987,10 @@ const stationView = (() => {
       const link = text('a',jp,en);
       link.href = page + '.html?lang=' + t('ja','en');
     }
-    activityLink('relay','2駅で欠けた1枚を復元する →','Restore one missing dot between stations →');
-    activityLink('recovery','欠けた絵の復元を試す →','Try recovering a sign with missing dots →');
+    activityLink('relay','2駅で欠けた1枚を復元する →','Restore one missing dot between stations →');
+    activityLink('recovery','欠けた絵の復元を試す →','Try recovering a sign with missing dots →');
     textParity(notes,text);
-    activityLink('quiz','06　確認10問に挑戦する →','06　Take the 10-question quiz →');
+    activityLink('quiz','06　確認10問に挑戦する →','06　Take the 10-question quiz →');
   }
   finishStationFrame($('surface'));
   localize();

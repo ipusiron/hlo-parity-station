@@ -138,7 +138,7 @@ function mountRecovery(lang) {
   function draw() {
     document.documentElement.lang = ja ? "ja" : "en";
     $("toQuiz").href = "quiz.html?lang="+(ja?"ja":"en");
-    put("toQuiz", t("06 確認10問へ →","06 Quiz →"));
+    put("toQuiz", t("06 確認10問へ →","06 Quiz →"));
     for (const id of ["oneBit","oneBitAfter"]) {
       $(id).href = "relay.html?lang="+(ja?"ja":"en");
       put(id,t("← 1枚の通信実験に戻る","← Back to the one-bit experiment"));
@@ -210,7 +210,7 @@ function mountRecovery(lang) {
     }
     explainStep(last);
     put("advance",count ? t(address(steps[0].index)+"を復元する","Recover "+address(steps[0].index)) :
-      t("次の配置を試す →","Try the next pattern →"));
+      t("次の配置を試す →","Try the next pattern →"));
   }
   // Keep the first row in view when the long comparison collapses after a resend.
   function reveal(target) {
