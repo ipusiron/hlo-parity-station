@@ -319,15 +319,15 @@ const stationView = (() => {
     view.bits.forEach(bit => append($('bits'),'b',bit ? 'on' : '', String(bit)));
     put('arithmetic', view.bits.join(' ⊕ ') + ' = ' + view.parity);
     const match = original.parity === view.parity;
-    const side = horizontal ? t('右','right') : t('下','bottom');
+    const side = horizontal ? t('右','on the right') : t('下','at the bottom');
     const comparison = t('送信時 ','Sent ') + original.parity + (match ? ' ＝ ' : ' ≠ ') + t('今 ','Now ') + view.parity;
     put('comparison',comparison);
     append($('comparison'),'strong','',match ? t('一致','Match') : t('不一致','Mismatch'));
     $('comparison').classList.toggle('different',!match);
     put('counts',t('黄色は送信時に'+original.count+'枚（'+odd(original.parity)+'）、今は'+view.count+'枚（'+odd(view.parity)+'）です。',
       'Yellow dots when sent: '+original.count+' ('+odd(original.parity)+'). Now: '+view.count+' ('+odd(view.parity)+'). ') +
-      (match ? t(side+'の小さな板の値と同じなので、矢印は出ません。','The result matches the small dot at the '+side+', so the arrow stays off.') :
-        t(side+'の小さな板の値と違うので、矢印が点きます。','The result differs from the small dot at the '+side+', so the arrow lights up.')));
+      (match ? t(side+'の小さな板の値と同じなので、矢印は出ません。','The result matches the small dot '+side+', so the arrow stays off.') :
+        t(side+'の小さな板の値と違うので、矢印が点きます。','The result differs from the small dot '+side+', so the arrow lights up.')));
     $('xorDetail').hidden = !state.guide;
     if (state.guide) {
       const diff = view.bits.map((bit,i) => bit ^ original.bits[i]);

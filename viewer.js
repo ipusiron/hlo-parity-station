@@ -55,7 +55,7 @@ function installSignViewer({t,coord,snapshot,flip,undo}) {
   function showValues(animate = false) {
     const state = snapshot();
     const next = [...state.bits, ...state.record].map(bit => bit * Math.PI);
-    recordLabel = t('。正面の行の検査ビット ', '. Front row checks ') + state.record.slice(0,5).join(' ') +
+    recordLabel = t('。正面の行の検査ビット ', '. Row checks on the front ') + state.record.slice(0,5).join(' ') +
       t('。列の検査ビット ', '. Column checks ') + state.record.slice(5).join(' ');
     const old = target;
     target = next;
@@ -89,7 +89,7 @@ function installSignViewer({t,coord,snapshot,flip,undo}) {
     const row = Math.floor(selected/3), col = selected%3;
     const rowBit = state.record[row], colBit = state.record[5+col];
     const pair = t((row+1)+'行目は'+rowBit+'、'+'ABC'[col]+'列は'+colBit+'です。',
-      'Row '+(row+1)+' has '+rowBit+' and column '+'ABC'[col]+' has '+colBit+'. ');
+      'The check bit is '+rowBit+' for row '+(row+1)+' and '+colBit+' for column '+'ABC'[col]+'. ');
     put('modelNote', state.edit ?
       t('作図中は正面の小さな板に検査ビットが出ます。', 'The small dots preview the check bits. ') + pair +
       t('絵を変えると検査ビットも変わり、送信すると固定されます。',

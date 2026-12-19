@@ -1,3 +1,19 @@
+// The loop drawing uses the fourth pattern.
+function recoveryExamples() {
+  return [
+    { name: ["4枚　長方形の四隅", "4 missing · corners"], holes: [3,5,9,11], digit: 2 },
+    { name: ["4枚　1カ所を移動", "4 missing · one moved"], holes: [3,5,9,10], digit: 2 },
+    { name: ["2枚　同じ行", "2 missing · one row"], holes: [3,5], digit: 2 },
+    { name: ["6枚　輪の形", "6 missing · loop"], holes: [0,1,7,8,12,14], digit: 2 },
+    { name: ["4枚　別の長方形", "4 missing · new corners"], holes: [6,7,12,13], digit: 7 }
+  ];
+}
+
+// Request a bit that still differs between the candidate images.
+function resendIndex(candidates) {
+  return candidates[0].findIndex((bit, i) => candidates.some(other => other[i] !== bit));
+}
+
 function mountRecovery(lang) {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -6,13 +22,7 @@ function mountRecovery(lang) {
   const indices = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
   let ja = lang === "ja";
   const t = (jp, en) => ja ? jp : en;
-  const examples = [
-    { name: ["4枚　長方形の四隅", "4 missing · corners"], holes: [3,5,9,11], digit: 2 },
-    { name: ["4枚　1カ所を移動", "4 missing · one moved"], holes: [3,5,9,10], digit: 2 },
-    { name: ["2枚　同じ行", "2 missing · one row"], holes: [3,5], digit: 2 },
-    { name: ["6枚　輪の形", "6 missing · loop"], holes: [0,1,7,8,12,14], digit: 2 },
-    { name: ["4枚　別の長方形", "4 missing · new corners"], holes: [6,7,12,13], digit: 7 }
-  ];
+  const examples = recoveryExamples();
   let current = 0, received, record, prediction, last, wrongBit;
   function start(index) {
     current = index;
@@ -105,7 +115,8 @@ function mountRecovery(lang) {
     put("question",t(position+"に入る色は？","What color fills "+position+"?"));
     if (wrongBit !== null) {
       const attempted = known + wrongBit;
-      put("finding",t("その色なら黄色は"+attempted+"枚。記録と合いません。","That gives "+attempted+" yellow "+(attempted===1?"dot":"dots")+". Try again."));
+      put("finding",t("その色なら黄色は"+attempted+"枚。記録と合いません。",
+        "That color gives "+attempted+" yellow "+(attempted===1?"dot":"dots")+", which does not match the check bit."));
     } else if (last) {
       put("finding",t(address(last.index)+"は"+received[last.index]+"と届き、候補が1つに絞れました。",
         address(last.index)+" arrived as "+received[last.index]+". Only one image fits."));
@@ -156,7 +167,7 @@ function mountRecovery(lang) {
     const asking = prediction === null;
     const blocked = !asking && !single;
     const firstStep = !asking && single && (!last || last.axis === "resend") ? steps[0] : null;
-    const request = blocked ? received.indexOf(null) : null;
+    const request = blocked ? resendIndex(candidates) : null;
     board(firstStep || last, firstStep?.index ?? request);
     loop.classList.toggle("visible",blocked && current === 3);
     loop.setAttribute("aria-label",t("欠けた位置を結んだ輪。","Loop of missing dots. ")+"A1 → B1 → B3 → C3 → C5 → A5 → A1");
@@ -247,14 +258,14 @@ function mountRecovery(lang) {
   $("many").onclick = () => predict(false);
   $("advance").onclick = () => {
     const {steps,candidates} = Erasures.solve(received,record);
-    if (steps.length) {
-      last = steps[0];
-      received[last.index] = last.value;
-    } else if (candidates.length > 1) {
+    if (candidates.length > 1) {
       // Only a retransmission may consult the sender, and only for the requested bit.
-      const resent = received.indexOf(null);
+      const resent = resendIndex(candidates);
       received[resent] = Parity.digit(examples[current].digit)[resent];
       last = {index:resent,axis:"resend"};
+    } else if (steps.length) {
+      last = steps[0];
+      received[last.index] = last.value;
     } else {
       start((current + 1) % examples.length);
       $("example").focus();
