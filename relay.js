@@ -163,7 +163,7 @@ function mountRelay(lang) {
         put('line',t(pos+'に選んだ色で計算（記録は'+target+'）','Your choice for '+pos+' · Check bit '+target));
         equation(values,result);
         put('error',t('その色だと黄色が'+(count+wrongBit)+'枚で'+parityName(result)+'になります。'+parity+'になる色を選びましょう。',
-          'That gives an '+parityName(result)+' count. Choose the color that makes it '+parity+'.'));
+          'That color gives '+(count+wrongBit)+' yellow '+(count+wrongBit===1?'dot':'dots')+', an '+parityName(result)+' count. Choose the color that makes it '+parity+'.'));
       }
     }
     $('formula').hidden=!(quiz||done);$('choices').hidden=!quiz;
@@ -180,7 +180,7 @@ function mountRelay(lang) {
     put('detailsTitle',t('パリティの計算と復元できる条件','Parity and the conditions for recovery'));
     put('numbers',t('検査用の8ビット','The eight check bits'));
     put('calc',done?t(line+'の記録と届いた'+(indices.length-1)+'枚の値をXORで計算します。','XOR the check bit for '+sentenceLine+' with the '+(indices.length-1)+' known bits. ')+
-      target+' ⊕ '+known.join(' ⊕ ')+' = '+solved[index]+t('。これが'+pos+'の値です。',' gives '+pos+'.'):
+      target+' ⊕ '+known.join(' ⊕ ')+' = '+solved[index]+t('。これが'+pos+'の値です。','. That is the value of '+pos+'.'):
       t('絵は15ビット、検査用の記録は横5ビットと縦3ビットです。小さな板には送信時の記録を残します。未着が1枚なら、その板を通る行と列のどちらの記録からも色を復元できます。',
         'The 15 image bits travel with five row bits and three column bits. The small dots keep the sent values. With one missing dot, either its row or its column tells you its color.'));
     put('xorTip',t('普通の足し算では1＋1＝2です。XOR（⊕）は、1が偶数個なら0、奇数個なら1になります。1 ⊕ 1 ＝ 0で、そこにもう1個加えると0 ⊕ 1 ＝ 1です。','Ordinary addition gives 1 + 1 = 2. XOR (⊕) gives 0 for an even count of ones and 1 for an odd count. So 1 ⊕ 1 = 0, and one more 1 gives 0 ⊕ 1 = 1.'));

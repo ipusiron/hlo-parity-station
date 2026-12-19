@@ -40,10 +40,27 @@
 
   function path(screen) {
     const hash = screen === 'main' ? '' : '#' + screen;
-    // File URLs may only change their fragment via the History API.
-    if (location.protocol === 'file:') return location.href.split('#')[0] + hash;
+    // File URLs stay on the same file. Keep a language the URL already names
+    // in step with the display, so a reload does not undo a language switch.
+    if (location.protocol === 'file:') {
+      const url = new URL(location.href);
+      if (url.searchParams.has('lang')) url.searchParams.set('lang', language());
+      url.hash = hash;
+      return url.href;
+    }
     const page = names.includes(screen) ? screen + '.html' : home;
     return page + '?lang=' + language() + (screen === 'text-parity' ? hash : '');
+  }
+
+  // Some browsers refuse a query change on a file URL. Then keep the
+  // address as it is and change only the fragment.
+  function record(method, state, url) {
+    try {
+      history[method](state, '', url);
+    } catch (error) {
+      if (location.protocol !== 'file:') throw error;
+      history[method](state, '', location.href.split('#')[0] + new URL(url, location.href).hash);
+    }
   }
 
   function returnLabel() {
@@ -125,20 +142,20 @@
       active === 'main' ? 1 : route?.depth ? route.depth + 1 : 0;
     const next = {screen, depth, previous:active};
     if (depth) next.originStep = active === 'main' ? stationView.mode : route.originStep;
-    history.pushState(next, '', path(screen));
+    record('pushState', next, path(screen));
     enter(next, trigger);
   }
 
   function pickStep(step, control) {
     if (active === 'main') {
       if (location.hash && step !== 5) {
-        history.replaceState({screen:'main', step, depth:0}, '', path('main'));
+        record('replaceState', {screen:'main', step, depth:0}, path('main'));
       }
       stationView.choose(step);
       return;
     }
     const route = {screen:'main', step, depth:0};
-    history.pushState(route, '', path('main'));
+    record('pushState', route, path('main'));
     enter(route, control);
     control.focus({preventScroll:true});
   }
@@ -175,7 +192,7 @@
     if (event.target.closest('#lang')) {
       if (active !== 'main') views[active].controller.resume(language());
       returnLabel();
-      if (history.state) history.replaceState(history.state, '', path(history.state.screen));
+      if (history.state) record('replaceState', history.state, path(history.state.screen));
       return;
     }
     const link = event.target.closest('a[href]');
@@ -201,15 +218,14 @@
     enter(route);
     // A language switch applies to the entire session, including previously
     // visited history entries. Keep shared URLs in the displayed language.
-    if (location.protocol !== 'file:') {
-      const url = new URL(location.href);
-      if (url.searchParams.get('lang') !== language()) {
-        url.searchParams.set('lang', language());
-        history.replaceState(route, '', url);
-      }
+    const url = new URL(location.href);
+    const named = location.protocol !== 'file:' || url.searchParams.has('lang');
+    if (named && url.searchParams.get('lang') !== language()) {
+      url.searchParams.set('lang', language());
+      record('replaceState', route, url.href);
     }
   });
   const initial = fromHash();
-  history.replaceState(initial, '', names.includes(initial.screen) ? path(initial.screen) : location.href);
+  record('replaceState', initial, names.includes(initial.screen) ? path(initial.screen) : location.href);
   if (initial.screen !== 'main') enter(initial);
 })();
